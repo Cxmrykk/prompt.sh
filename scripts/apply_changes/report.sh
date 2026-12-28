@@ -1,0 +1,49 @@
+# Print a coloured title followed by a bulleted list; silent if the list is empty.
+# Usage: print_list <ansi colour> <title> [item ...]
+print_list() {
+    local color="$1"
+    local title="$2"
+    local item
+    shift 2
+
+    if [ $# -eq 0 ]; then
+        return 0
+    fi
+
+    echo -e "\033[${color}m${title}\033[0m"
+    for item in "$@"; do
+        echo "  - $item"
+    done
+    echo ""
+}
+
+print_empty_note() {
+    print_list "1;33" "NOTE: Skipped blocks that contained only a path header (no content):" "${empty_targets[@]}"
+}
+
+print_warnings() {
+    print_list "1;31" "WARNING: Ignored invalid paths (Path Traversal attempt detected):" "${invalid_targets[@]}"
+    print_list "1;33" "WARNING: Path appeared in multiple blocks (only the LAST one will be used):" "${duplicate_targets[@]}"
+    print_empty_note
+}
+
+print_summary() {
+    print_list "1;33" "Files to OVERWRITE:" "${overwrite_targets[@]}"
+    print_list "1;32" "Files to CREATE (New):" "${new_targets[@]}"
+}
+
+# Exits the script unless the user agrees
+confirm_changes() {
+    local choice
+
+    read -r -p "Proceed with applying these changes? (y/n): " choice || {
+        echo ""
+        echo "Aborted."
+        exit 1
+    }
+    if [[ ! "$choice" =~ ^[Yy]$ ]]; then
+        echo "Aborted by user."
+        exit 0
+    fi
+    echo ""
+}

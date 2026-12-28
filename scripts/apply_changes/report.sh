@@ -32,7 +32,8 @@ print_summary() {
     print_list "1;32" "Files to CREATE (New):" "${new_targets[@]}"
 }
 
-# Exits the script unless the user agrees
+# Succeeds if the user agrees to write the files, and fails if they decline.
+# Exits the script if there is no input to read (e.g. CTRL+D).
 confirm_changes() {
     local choice
 
@@ -41,9 +42,6 @@ confirm_changes() {
         echo "Aborted."
         exit 1
     }
-    if [[ ! "$choice" =~ ^[Yy]$ ]]; then
-        echo "Aborted by user."
-        exit 0
-    fi
     echo ""
+    [[ "$choice" =~ ^[Yy]$ ]]
 }

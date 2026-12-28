@@ -42,11 +42,13 @@ main() {
         fi
 
         print_summary
-        confirm_changes
-        write_files
-
-        echo ""
-        echo -e "\033[1;32mSuccess! All changes applied.\033[0m"
+        if confirm_changes; then
+            write_files
+            echo ""
+            echo -e "\033[1;32mSuccess! All changes applied.\033[0m"
+        else
+            echo "No files were changed."
+        fi
     else
         print_empty_note
 
@@ -57,7 +59,7 @@ main() {
         echo "No files to write, only cleanup commands."
     fi
 
-    # Only reached once the files, if any, have been written
+    # Offered even if the file changes were declined
     run_cleanup
 }
 

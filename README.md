@@ -42,7 +42,7 @@ apply_changes
 
 ## Cleanup commands
 
-The generated `prompt/task.md` asks the model to end with a "Cleanup" section if there are commands to run, such as removing old files. After writing the files, `apply_changes` lists these commands and offers to go through them one by one:
+The generated `prompt/task.md` asks the model to end with a "Cleanup" section if there are commands to run, such as removing old files. After the prompt for writing the files, `apply_changes` lists these commands and offers to go through them one by one:
 
 | Key | Action                                                             |
 | --- | ------------------------------------------------------------------ |
@@ -55,7 +55,7 @@ The generated `prompt/task.md` asks the model to end with a "Cleanup" section if
 - Cleanup commands are `bash`, `sh`, `shell` or `zsh` code blocks without a path. They must come after the last file or be under a "Cleanup" heading.
 - They run in Bash, starting in the current directory. Directory changes and variables carry over to later commands.
 - Multi-line commands, such as loops, are kept together. Editing them opens `$VISUAL` or `$EDITOR`.
-- Declining the file changes also skips the cleanup.
+- They are offered even if you decline the file changes. Press `CTRL+C` at a prompt to quit altogether.
 
 ## Generated commands
 

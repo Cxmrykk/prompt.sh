@@ -1,6 +1,6 @@
 # `prompt.sh`
 
-Bash scripts for prompt engineering with basic markdown syntax. Used for human assisted non-agentic LLM programming (vibe coding).
+Bash scripts for prompt engineering with basic markdown syntax. Used for human assisted non-agentic LLM programming (i.e. vibe coding).
 
 - `apply_changes`: write code blocks from clipboard to files. Asks first.
 - `init_prompt`: create a `prompt/` skeleton in the current directory.
@@ -17,23 +17,28 @@ Goes to `~/.local/bin`. Change with `PREFIX=/some/dir`.
 
 ## Uninstall
 
+Same `PREFIX` as install.
+
 ```bash
 make uninstall
 ```
 
-Same `PREFIX` as install.
-
 ## Use
 
-```bash
-init_prompt
-./prompt/prompt.sh
-apply_changes
-log_directory -t -e node_modules . .js .css
-log_files README.md Makefile
-```
+If unsure, first run `log_directory` or `log_files` with no arguments for options. They simply log markdown formatted files to standard output (building blocks for your prompt). Play around with them to get used to their parameters.
 
-Run `log_directory` or `log_files` with no arguments for options.
+The standard process for a git repo is usually these three commands:
+
+```bash
+# 0. Fresh repo, create the prompt directory and exclude locally in .git
+init_prompt
+
+# 1. Modify prompt.sh to your heart's content, run from any directory to copy contents to clipboard
+./prompt/prompt.sh
+
+# 2. Copy the LLM's markdown response and replace the files automatically.
+apply_changes
+```
 
 ## Needs
 

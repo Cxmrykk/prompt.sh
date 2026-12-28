@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="364" viewBox="0 0 640 364" role="img" aria-labelledby="title" xml:space="preserve">
+  <title id="title">Going through cleanup commands in apply_changes</title>
+  <style>
+    text { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace; fill: #c9d1d9; white-space: pre; }
+    .input { fill: #ffffff; font-weight: bold; }
+    .cyan { fill: #39c5cf; font-weight: bold; }
+    .green { fill: #3fb950; font-weight: bold; }
+  </style>
+  <rect x="0.5" y="0.5" width="639" height="363" rx="8" fill="#0d1117" stroke="#30363d"/>
+  <circle cx="20" cy="18" r="5" fill="#ff5f56"/>
+  <circle cx="38" cy="18" r="5" fill="#ffbd2e"/>
+  <circle cx="56" cy="18" r="5" fill="#27c93f"/>
+  <text x="20" y="60" class="cyan">Cleanup commands:</text>
+  <text x="20" y="80">  - rm src/helpers.js</text>
+  <text x="20" y="100">  - npm test</text>
+  <text x="20" y="140">Go through the cleanup commands? (y/n): <tspan class="input">y</tspan></text>
+  <text x="20" y="180" class="cyan">Command 1 of 2:</text>
+  <text x="20" y="200">    rm src/helpers.js</text>
+  <text x="20" y="220">[r]un  [a]ll remaining  [s]kip  [e]dit  [q]uit: <tspan class="input">run</tspan></text>
+  <text x="20" y="260" class="cyan">Command 2 of 2:</text>
+  <text x="20" y="280">    npm test</text>
+  <text x="20" y="300">[r]un  [a]ll remaining  [s]kip  [e]dit  [q]uit: <tspan class="input">skip</tspan></text>
+  <text x="20" y="340" class="green">Cleanup finished.</text>
+</svg>

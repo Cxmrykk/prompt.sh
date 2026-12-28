@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="184" viewBox="0 0 640 184" role="img" aria-labelledby="title" xml:space="preserve">
+  <title id="title">Running init_prompt in a new project</title>
+  <style>
+    text { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace; fill: #c9d1d9; white-space: pre; }
+    .dim { fill: #8b949e; }
+    .input { fill: #ffffff; font-weight: bold; }
+  </style>
+  <rect x="0.5" y="0.5" width="639" height="183" rx="8" fill="#0d1117" stroke="#30363d"/>
+  <circle cx="20" cy="18" r="5" fill="#ff5f56"/>
+  <circle cx="38" cy="18" r="5" fill="#ffbd2e"/>
+  <circle cx="56" cy="18" r="5" fill="#27c93f"/>
+  <text x="20" y="60"><tspan class="dim">~/my-project $ </tspan><tspan class="input">init_prompt</tspan></text>
+  <text x="20" y="80">Created: prompt/.logignore</text>
+  <text x="20" y="100">Created: prompt/prompt.sh</text>
+  <text x="20" y="120">Created: prompt/task.md</text>
+  <text x="20" y="140">Updated: .git/info/exclude</text>
+  <text x="20" y="160"><tspan class="dim">~/my-project $ </tspan></text>
+</svg>

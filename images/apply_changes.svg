@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="344" viewBox="0 0 640 344" role="img" aria-labelledby="title" xml:space="preserve">
+  <title id="title">Saving files from a reply with apply_changes</title>
+  <style>
+    text { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace; fill: #c9d1d9; white-space: pre; }
+    .dim { fill: #8b949e; }
+    .input { fill: #ffffff; font-weight: bold; }
+    .yellow { fill: #e3b341; font-weight: bold; }
+    .green { fill: #3fb950; font-weight: bold; }
+  </style>
+  <rect x="0.5" y="0.5" width="639" height="343" rx="8" fill="#0d1117" stroke="#30363d"/>
+  <circle cx="20" cy="18" r="5" fill="#ff5f56"/>
+  <circle cx="38" cy="18" r="5" fill="#ffbd2e"/>
+  <circle cx="56" cy="18" r="5" fill="#27c93f"/>
+  <text x="20" y="60"><tspan class="dim">~/my-project $ </tspan><tspan class="input">apply_changes</tspan></text>
+  <text x="20" y="80">Reading from clipboard...</text>
+  <text x="20" y="100" class="yellow">Files to OVERWRITE:</text>
+  <text x="20" y="120">  - src/app.js</text>
+  <text x="20" y="160" class="green">Files to CREATE (New):</text>
+  <text x="20" y="180">  - src/dates.js</text>
+  <text x="20" y="220">Proceed with applying these changes? (y/n): <tspan class="input">y</tspan></text>
+  <text x="20" y="260">Updating: src/app.js</text>
+  <text x="20" y="280">Creating: src/dates.js</text>
+  <text x="20" y="320" class="green">Success! All changes applied.</text>
+</svg>

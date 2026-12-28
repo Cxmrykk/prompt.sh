@@ -14,6 +14,12 @@ set -eo pipefail
 
 # @include write.sh
 
+# @include cleanup_commands.sh
+
+# @include cleanup_prompt.sh
+
+# @include cleanup.sh
+
 main() {
     TMP_DIR=$(mktemp -d)
     trap 'rm -rf "$TMP_DIR"' EXIT
@@ -22,29 +28,37 @@ main() {
     parse_clipboard
 
     load_empty_targets
+    load_cleanup_commands
 
-    if [ ! -f "$TMP_DIR/map.txt" ]; then
+    if [ -f "$TMP_DIR/map.txt" ]; then
+        load_raw_targets
+        classify_targets
+        print_warnings
+
+        # Exit if nothing valid was found
+        if [ ${#overwrite_targets[@]} -eq 0 ] && [ ${#new_targets[@]} -eq 0 ]; then
+            echo "Error: No valid files to process."
+            exit 1
+        fi
+
+        print_summary
+        confirm_changes
+        write_files
+
+        echo ""
+        echo -e "\033[1;32mSuccess! All changes applied.\033[0m"
+    else
         print_empty_note
-        echo "Error: No valid file paths paired with code blocks were found in the clipboard."
-        exit 1
+
+        if [ ${#cleanup_commands[@]} -eq 0 ]; then
+            echo "Error: No valid file paths paired with code blocks were found in the clipboard."
+            exit 1
+        fi
+        echo "No files to write, only cleanup commands."
     fi
 
-    load_raw_targets
-    classify_targets
-    print_warnings
-
-    # Exit if nothing valid was found
-    if [ ${#overwrite_targets[@]} -eq 0 ] && [ ${#new_targets[@]} -eq 0 ]; then
-        echo "Error: No valid files to process."
-        exit 1
-    fi
-
-    print_summary
-    confirm_changes
-    write_files
-
-    echo ""
-    echo -e "\033[1;32mSuccess! All changes applied.\033[0m"
+    # Only reached once the files, if any, have been written
+    run_cleanup
 }
 
 main "$@"

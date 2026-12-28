@@ -1,16 +1,23 @@
 # State machine that pairs file paths with the code blocks that follow them.
 #
+# Shell blocks without a path are cleanup commands if they come after the last
+# file, or are in a section titled "Cleanup".
+#
 # Expects: tmp_dir (via -v)
-# Writes:  <tmp_dir>/<n>.txt    contents of each captured block
-#          <tmp_dir>/map.txt    "target|tmp file" for blocks with content
-#          <tmp_dir>/empty.txt  targets whose block had no content
+# Writes:  <tmp_dir>/<n>.txt      contents of each captured block
+#          <tmp_dir>/map.txt      "target|tmp file" for blocks with content
+#          <tmp_dir>/empty.txt    targets whose block had no content
+#          <tmp_dir>/cleanup.txt  tmp files of the cleanup blocks
 
 BEGIN {
     state = 0
     file_idx = 0
     target_file = ""
+    target_is_label = 0
     header_locked = 0
     cur_idx = 0
+    is_command_block = 0
+    cleanup_level = 0    # Heading level of the current cleanup section, or 0
     NOT_A_COMMENT = "\001"
 }
 
@@ -92,13 +99,64 @@ function header_path(s,   p) {
     return p
 }
 
-function register_target(   t) {
+# Check whether the text after an opening fence is exactly a shell language
+function is_shell_info(s) {
+    s = tolower(s)
+    gsub(/^[ \t]+|[ \t]+$/, "", s)
+    return s ~ /^(bash|sh|shell|zsh)$/
+}
+
+# Check for a heading or standalone line that says "Cleanup" and little else.
+# Longer titles, such as "Cleanup handling", may well be about files.
+function is_cleanup_title(s) {
+    if (s ~ /`/) return 0
+    s = tolower(s)
+    sub(/^[^a-z]+/, "", s)
+    sub(/[^a-z]+$/, "", s)
+    return s ~ /^clean[ -]?up([ \t(]+(commands?|steps?|optional))*$/
+}
+
+# Check whether a line does nothing but name a file: a heading with only a
+# path, or a path followed by a colon. List items do not count.
+function is_path_label(s) {
+    gsub(/[*_ \t]/, "", s)
+    return s ~ /^#+[0-9.]*`[^`]+`:?$/ || s ~ /^`[^`]+`:$/
+}
+
+# Track whether we are in a cleanup section. It ends at the next heading of
+# the same or a higher level.
+function update_cleanup_section(s, is_header,   level) {
+    level = 7    # Below any heading, for titles that are not headings
+    if (is_header) {
+        match(s, /^#+/)
+        level = RLENGTH
+    }
+
+    if (is_cleanup_title(s)) {
+        if (!cleanup_level || level < cleanup_level) cleanup_level = level
+        # A path mentioned before the section does not belong to its blocks
+        clear_target()
+        state = 0
+    } else if (is_header && level <= cleanup_level) {
+        cleanup_level = 0
+    }
+}
+
+function clear_target() {
+    target_file = ""
+    target_is_label = 0
+    header_locked = 0
+}
+
+# Start capturing a block. The target is empty for possible cleanup commands.
+function register_block(target) {
     file_idx++
     cur_idx = file_idx
     tmp_file = tmp_dir "/" file_idx ".txt"
-    reg_target[cur_idx] = target_file
+    reg_target[cur_idx] = target
     reg_tmp[cur_idx] = tmp_file
     reg_body[cur_idx] = 0
+    reg_cleanup[cur_idx] = (cleanup_level > 0)
 }
 
 function emit(line) {
@@ -120,20 +178,30 @@ function reset_block_state() {
 /^[ \t]*```+/ {
     match($0, /```+/)
     current_fence = substr($0, RSTART, RLENGTH)
+    fence_info = substr($0, RSTART + RLENGTH)
 
     if (state == 0 || state == 1) {
         # Opening a code block
         fence = current_fence
+        is_shell = is_shell_info(fence_info)
         if (state == 0) {
             # We opened a block without finding a preceding path
             target_file = ""
         }
+
+        # In a cleanup section, a path in the text before a shell block is
+        # usually a file being removed. Only a clear label makes it the target.
+        if (cleanup_level && is_shell && !target_is_label) {
+            target_file = ""
+        }
+
         state = 2
         cur_idx = 0
         reset_block_state()
+        is_command_block = (is_shell && target_file == "")
 
         # If we have a target file, prepare the mapping
-        if (target_file != "") register_target()
+        if (target_file != "") register_block(target_file)
         next
     }
     else if (state == 2 && current_fence == fence) {
@@ -144,9 +212,9 @@ function reset_block_state() {
 
         # Reset state entirely
         state = 0
-        target_file = ""
-        header_locked = 0
+        clear_target()
         cur_idx = 0
+        is_command_block = 0
         reset_block_state()
         next
     }
@@ -159,10 +227,11 @@ function reset_block_state() {
     # Proactive State Clearing: If we encounter a Markdown heading,
     # we wipe any pending file path to prevent bleed-over from previous sections.
     if (is_header) {
-        target_file = ""
-        header_locked = 0
+        clear_target()
         state = 0
     }
+
+    update_cleanup_section($0, is_header)
 
     # If a path was locked in via a header, ignore conversational text completely
     if (!header_locked) {
@@ -171,6 +240,7 @@ function reset_block_state() {
             possible_path = substr(line, RSTART+1, RLENGTH-2)
             if (is_path(possible_path)) {
                 target_file = possible_path
+                target_is_label = is_path_label($0)
                 state = 1
 
                 # If we found this path on a header line, lock it in!
@@ -205,7 +275,7 @@ state == 2 {
                 # but the in-block header comment is stripped either way.
                 if (target_file == "") {
                     target_file = p
-                    register_target()
+                    register_block(target_file)
                 }
                 header_done = 1
                 eating_blanks = 1
@@ -219,6 +289,7 @@ state == 2 {
 
         # No path header in this block; stop looking and release any held line.
         header_done = 1
+        if (is_command_block) register_block("")
         if (has_hold) {
             emit(hold_line)
             has_hold = 0
@@ -235,8 +306,18 @@ state == 2 {
 }
 
 END {
+    last_file = 0
     for (i = 1; i <= file_idx; i++) {
-        if (reg_body[i] > 0)
+        if (reg_target[i] != "") last_file = i
+    }
+
+    for (i = 1; i <= file_idx; i++) {
+        if (reg_target[i] == "") {
+            # Shell blocks between files are usually just examples
+            if (reg_body[i] > 0 && (reg_cleanup[i] || i > last_file))
+                print reg_tmp[i] >> (tmp_dir "/cleanup.txt")
+        }
+        else if (reg_body[i] > 0)
             print reg_target[i] "|" reg_tmp[i] >> (tmp_dir "/map.txt")
         else
             print reg_target[i] >> (tmp_dir "/empty.txt")

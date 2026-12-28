@@ -1,0 +1,7 @@
+# Task
+
+[**Describe the task here**.]
+
+# Response Format
+
+Respond however you see fit, but give the complete, untruncated contents of each new or modified file in its own code block, with its path in backticks just above. If any commands should be run afterwards (removing old files, git commands, etc.), end with a "Cleanup" section that has them in `bash` code blocks without a path.

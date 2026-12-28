@@ -2,7 +2,7 @@
 
 Bash scripts for prompt engineering with basic markdown syntax. Used for human assisted non-agentic LLM programming (i.e. vibe coding).
 
-- `apply_changes`: write code blocks from clipboard to files. Asks first.
+- `apply_changes`: write code blocks from clipboard to files, then go through any cleanup commands. Asks first.
 - `init_prompt`: create a `prompt/` skeleton for the current directory, with commands that log its files.
 - `log_directory`: print matching files in a directory as Markdown.
 - `log_files`: print given files as Markdown.
@@ -36,9 +36,26 @@ init_prompt
 # 1. Modify prompt.sh to your heart's content, run from any directory to copy contents to clipboard
 ./prompt/prompt.sh
 
-# 2. Copy the LLM's markdown response and replace the files automatically.
+# 2. Copy the LLM's markdown response, replace the files automatically and run any cleanup commands.
 apply_changes
 ```
+
+## Cleanup commands
+
+The generated `prompt/task.md` asks the model to end with a "Cleanup" section if there are commands to run, such as removing old files. After writing the files, `apply_changes` lists these commands and offers to go through them one by one:
+
+| Key | Action                                                             |
+| --- | ------------------------------------------------------------------ |
+| `r` | Run the command.                                                   |
+| `a` | Run it and all remaining commands. Asks again if one of them fails. |
+| `s` | Skip it.                                                           |
+| `e` | Edit it. The result is shown again before it runs.                 |
+| `q` | Quit without running the rest.                                     |
+
+- Cleanup commands are `bash`, `sh`, `shell` or `zsh` code blocks without a path. They must come after the last file or be under a "Cleanup" heading.
+- They run in Bash, starting in the current directory. Directory changes and variables carry over to later commands.
+- Multi-line commands, such as loops, are kept together. Editing them opens `$VISUAL` or `$EDITOR`.
+- Declining the file changes also skips the cleanup.
 
 ## Generated commands
 

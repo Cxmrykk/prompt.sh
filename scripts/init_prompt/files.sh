@@ -6,14 +6,11 @@ prompt_template() {
 PROMPT_TEMPLATE
 }
 
-# Print the skeleton for task.md
+# Print the skeleton for task.md.
+# The include below is expanded at build time.
 task_template() {
     cat <<'TASK_TEMPLATE'
-# Task
-
-[**Describe the task here**. Statement below is for the `apply_changes` command when copying the model response.]
-
-Provide the untruncated code block for each file, followed by bash commands to run for cleanup.
+# @include task.template
 TASK_TEMPLATE
 }
 

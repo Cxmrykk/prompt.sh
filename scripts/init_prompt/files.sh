@@ -11,7 +11,7 @@ task_template() {
     cat <<'TASK_TEMPLATE'
 # Task
 
-Describe the task here.
+[**Describe the task here**. Statement below is for the `apply_changes` command when copying the model response.]
 
 Provide the untruncated code block for each file, followed by bash commands to run for cleanup.
 TASK_TEMPLATE

@@ -1,10 +1,12 @@
 # `prompt.sh`
 
-Small Bash tools for coding with any AI chat. No agents and no API keys, just copy and paste.
+Small Bash tools for prompt engineering and code management with any AI chat. aka glorified copy and paste.
 
 1. Your code and your task are copied as one prompt.
 2. You paste the prompt into a chat and copy the reply.
 3. The files in the reply are saved to your project. You are asked first.
+
+It generates a `/prompt` folder in your source code dir containing everything you need (`## Quick Start`).
 
 ## Install
 

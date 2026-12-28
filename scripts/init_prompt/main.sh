@@ -12,6 +12,7 @@ main() {
     mkdir -p prompt
     create_prompt_script
     create_task_file
+    create_logignore_file
     exclude_from_git
 }
 

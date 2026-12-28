@@ -1,7 +1,49 @@
 # Matching files, in the order they will be printed
 files=()
 
-# Helper function to sort files (directories first, then files)
+# Write the NUL-separated paths of all files that are not ignored to the given
+# file, relative to target_dir.
+#
+# Git does the pattern matching. The empty temporary repository makes it treat
+# every file as untracked, so neither the project's index nor its .gitignore
+# has any effect.
+list_unignored_files() {
+    local output="$1"
+    local pattern
+    local ls_args=(-z --others)
+
+    if ! command -v git >/dev/null 2>&1; then
+        echo "Error: Git is required but was not found." >&2
+        exit 1
+    fi
+
+    if [[ -n "$ignore_file" ]]; then
+        ls_args+=("--exclude-from=$ignore_file")
+    fi
+    for pattern in "${excludes[@]}"; do
+        ls_args+=("--exclude=$pattern")
+    done
+
+    git init -q --template= "$TMP_DIR" || exit 1
+    git -C "$target_dir" --git-dir="$TMP_DIR/.git" --work-tree="$root_dir" \
+        ls-files "${ls_args[@]}" > "$output" || exit 1
+}
+
+# Check whether a path ends with one of the requested extensions
+has_matching_extension() {
+    local name="${1##*/}"
+    local ext
+
+    for ext in "${extensions[@]}"; do
+        # Unquoted so that extensions may contain wildcards
+        if [[ "$name" == *$ext ]]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Sort paths from stdin (directories first, then files)
 sort_files_dir_first() {
     if command -v python3 >/dev/null 2>&1; then
         python3 "$PYTHON_HELPER" --sort
@@ -11,41 +53,43 @@ sort_files_dir_first() {
     fi
 }
 
-# Fill the files array from directory, extensions and excludes
-collect_files() {
-    local ext exc file
-    local first=true
-    local ext_args=()
-
-    # Construct find command arguments safely using a Bash array
-    local find_args=("$directory" "-type" "f")
-
-    # Construct extension grouping
-    for ext in "${extensions[@]}"; do
-        if [ "$first" = true ]; then
-            ext_args+=("-name" "*$ext")
-            first=false
-        else
-            ext_args+=("-o" "-name" "*$ext")
-        fi
-    done
-
-    # Add grouping parenthesis for the extensions
-    find_args+=("(" "${ext_args[@]}" ")")
-
-    # Append negative path constraints for exclusions
-    for exc in "${excludes[@]}"; do
-        find_args+=("-not" "-path" "*$exc*")
-    done
-
-    # Execute find safely and collect matching files into an array
+# Print the given paths in the requested order
+sort_files() {
     if [ "$sort_top" = true ]; then
-        while IFS= read -r file; do
-            [[ -n "$file" ]] && files+=("$file")
-        done < <(find "${find_args[@]}" -printf "%s\t%p\n" | sort -nr | cut -f2-)
+        printf '%s\0' "$@" | xargs -0 stat --printf '%s\t%n\n' -- | sort -nr | cut -f2-
     else
-        while IFS= read -r file; do
-            [[ -n "$file" ]] && files+=("$file")
-        done < <(find "${find_args[@]}" | sort_files_dir_first)
+        printf '%s\n' "$@" | sort_files_dir_first
     fi
+}
+
+# Fill the files array from directory, extensions and ignore patterns
+collect_files() {
+    local path file
+    local matches=()
+    local listing="$TMP_DIR/listing"
+
+    list_unignored_files "$listing"
+
+    while IFS= read -r -d '' path; do
+        file="${directory%/}/$path"
+
+        # Git lists a nested repository as a single entry with a trailing slash
+        if [[ "$path" == */ ]]; then
+            echo "Note: Skipped nested repository '$file'. Log it separately if needed." >&2
+            continue
+        fi
+
+        # Regular files only, no symlinks
+        if [[ -f "$file" && ! -L "$file" ]] && has_matching_extension "$path"; then
+            matches+=("$file")
+        fi
+    done < "$listing"
+
+    if [ ${#matches[@]} -eq 0 ]; then
+        return 0
+    fi
+
+    while IFS= read -r file; do
+        [[ -n "$file" ]] && files+=("$file")
+    done < <(sort_files "${matches[@]}")
 }

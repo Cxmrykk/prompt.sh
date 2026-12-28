@@ -1,8 +1,7 @@
-# Write the Python helper to a temporary file that is removed on exit.
+# Write the Python helper to the temporary directory.
 # The include below is expanded at build time.
 create_python_helper() {
-    PYTHON_HELPER=$(mktemp 2>/dev/null || mktemp -t 'log_dir_helper')
-    trap 'rm -f "$PYTHON_HELPER"' EXIT
+    PYTHON_HELPER="$TMP_DIR/tree.py"
 
     cat <<'PYTHON_PROGRAM' > "$PYTHON_HELPER"
 # @include tree.py

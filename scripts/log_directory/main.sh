@@ -4,9 +4,11 @@
 
 # @include args.sh
 
-# @include ignore.sh
+# @include tmp_dir.sh
 
 # @include ../common/get_full_path.sh
+
+# @include ignore.sh
 
 # @include python_helper.sh
 
@@ -28,8 +30,9 @@ main() {
     directory="${args[0]}"
     extensions=("${args[@]:1}")
 
+    resolve_target_dir
     find_ignore_file
-    load_ignore_file
+    create_tmp_dir
     create_python_helper
     collect_files
 

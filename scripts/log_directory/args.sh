@@ -11,8 +11,8 @@ print_usage() {
     echo "  -s, --sort-top:           Recursively find all files, but process them ordered by size (largest first)."
     echo "  -t, --tree:               Include a visual tree of the filtered files at the start of the output."
     echo "  -p, --full-path:          Print the absolute path in the header of each file block."
-    echo "  -e, --exclude <pattern>:  Excludes files or directories containing this pattern."
-    echo "  -i, --ignore-file <path>: Path to a .logignore file. Defaults to <directory>/.logignore or ./.logignore."
+    echo "  -e, --exclude <pattern>:  Excludes files or directories matching this .gitignore pattern. Can be repeated."
+    echo "  -i, --ignore-file <path>: Use this ignore file instead of the project's prompt/.logignore."
 }
 
 # Handle flags and exclusions anywhere in the command.

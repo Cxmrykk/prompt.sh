@@ -40,12 +40,25 @@ init_prompt
 apply_changes
 ```
 
+## Ignore files
+
+`log_directory` leaves out anything matched by `prompt/.logignore`, which `init_prompt` creates. Git does the matching, so the syntax is exactly that of `.gitignore`.
+
+- The file is found by searching upward from the logged directory.
+- Patterns are relative to the directory containing `prompt/`, so `/dist` means the project's top-level `dist`.
+- `-e <pattern>` adds a pattern and takes precedence over the file.
+- `-i <path>` uses another file instead.
+- `.gitignore` is not read. Repeat any patterns you need, especially for secrets.
+- Nested repositories and submodules are skipped with a note. Log them separately. Patterns are then relative to the nested repository.
+
+`log_files` ignores nothing.
+
 ## Needs
 
 - Bash 4+, GNU Make
 - `apply_changes`: `wl-paste`, `xclip`, `xsel` or `pbpaste`
 - `prompt/prompt.sh`: `wl-copy`
-- `log_directory`: Python 3 for `--tree`
+- `log_directory`: Git, GNU coreutils for `--sort-top`, Python 3 for `--tree`
 
 ## Develop
 

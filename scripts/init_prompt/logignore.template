@@ -1,0 +1,20 @@
+# Files that log_directory leaves out, in .gitignore syntax.
+# Patterns are relative to the project root (the parent of prompt/).
+
+/prompt/
+
+# Dependencies and generated files
+node_modules/
+__pycache__/
+.venv/
+build/
+dist/
+coverage/
+*.min.js
+*.min.css
+package-lock.json
+pnpm-lock.yaml
+
+# Secrets
+.env
+.env.*

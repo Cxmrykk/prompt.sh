@@ -17,6 +17,14 @@ Provide the untruncated code block for each file, followed by bash commands to r
 TASK_TEMPLATE
 }
 
+# Print the default .logignore.
+# The include below is expanded at build time.
+logignore_template() {
+    cat <<'LOGIGNORE_TEMPLATE'
+# @include logignore.template
+LOGIGNORE_TEMPLATE
+}
+
 # Existing files are never overwritten
 create_prompt_script() {
     if [ -e prompt/prompt.sh ]; then
@@ -37,4 +45,14 @@ create_task_file() {
 
     task_template > prompt/task.md
     echo "Created: prompt/task.md"
+}
+
+create_logignore_file() {
+    if [ -e prompt/.logignore ]; then
+        echo "Skipped: prompt/.logignore already exists"
+        return 0
+    fi
+
+    logignore_template > prompt/.logignore
+    echo "Created: prompt/.logignore"
 }

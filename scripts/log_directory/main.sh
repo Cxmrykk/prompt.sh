@@ -4,11 +4,15 @@
 
 # @include args.sh
 
-# @include tmp_dir.sh
+# @include ../common/tmp_dir.sh
 
 # @include ../common/get_full_path.sh
 
+# @include ../common/list_unignored_files.sh
+
 # @include ignore.sh
+
+# @include excluded_files.sh
 
 # @include python_helper.sh
 
@@ -32,6 +36,7 @@ main() {
 
     resolve_target_dir
     find_ignore_file
+    resolve_excluded_files
     create_tmp_dir
     create_python_helper
     collect_files

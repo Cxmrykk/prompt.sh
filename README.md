@@ -3,7 +3,7 @@
 Bash scripts for prompt engineering with basic markdown syntax. Used for human assisted non-agentic LLM programming (i.e. vibe coding).
 
 - `apply_changes`: write code blocks from clipboard to files. Asks first.
-- `init_prompt`: create a `prompt/` skeleton in the current directory.
+- `init_prompt`: create a `prompt/` skeleton for the current directory, with commands that log its files.
 - `log_directory`: print matching files in a directory as Markdown.
 - `log_files`: print given files as Markdown.
 
@@ -40,6 +40,30 @@ init_prompt
 apply_changes
 ```
 
+## Generated commands
+
+`init_prompt` scans the current directory and fills `prompt/prompt.sh` with `log_files` and `log_directory` commands. Run it from the top level of the project.
+
+- `-m <size>` sets the size limit, for example `-m 90000`, `-m 50KB` or `-m 2MB`. The default is 150KB.
+- `-n` prints the result without writing anything.
+- `-f` regenerates an existing `prompt/prompt.sh`, discarding your edits to it. The other files are never overwritten.
+
+Files matched by `.gitignore` or `prompt/.logignore` are left out. Files over the size limit are listed in an array, where commenting out a line includes that file again:
+
+```bash
+# Excluded files over 150 KB. Comment out a line to include that file.
+XF=(
+  src/file1.js         # 212.4 KB
+  # src/data/file2.js  # 313.5 KB
+)
+
+log_directory -g src .css .js -x "${XF[@]}"
+```
+
+- Binary files are listed there too if they share an extension with text files. Otherwise they are left out.
+- Oversized files in the project root or without an extension are commented out `log_files` lines instead.
+- Sizes are only checked when the commands are generated. Use `-f` again after larger changes to the project.
+
 ## Ignore files
 
 `log_directory` leaves out anything matched by `prompt/.logignore`, which `init_prompt` creates. Git does the matching, so the syntax is exactly that of `.gitignore`.
@@ -47,8 +71,11 @@ apply_changes
 - The file is found by searching upward from the logged directory.
 - Patterns are relative to the directory containing `prompt/`, so `/dist` means the project's top-level `dist`.
 - `-e <pattern>` adds a pattern and takes precedence over the file.
+- `-x <file> ...` excludes exact files instead of patterns. It must come last, and paths are relative to the current directory.
 - `-i <path>` uses another file instead.
-- `.gitignore` is not read. Repeat any patterns you need, especially for secrets.
+- `-g` also applies the project's `.gitignore` files and your global Git ignore file. Generated commands use it. Without it, repeat any patterns you need, especially for secrets.
+- With `-g`, a file that `.gitignore` re-includes with `!` is logged even if `prompt/.logignore` matches it.
+- `.gitignore` files above the directory containing `prompt/` are not read.
 - Nested repositories and submodules are skipped with a note. Log them separately. Patterns are then relative to the nested repository.
 
 `log_files` ignores nothing.
@@ -57,6 +84,7 @@ apply_changes
 
 - Bash 4+, GNU Make
 - `apply_changes`: `wl-paste`, `xclip`, `xsel` or `pbpaste`
+- `init_prompt`: Git and Python 3 to generate the commands, otherwise it writes placeholders
 - `prompt/prompt.sh`: `wl-copy`
 - `log_directory`: Git, GNU coreutils for `--sort-top`, Python 3 for `--tree`
 

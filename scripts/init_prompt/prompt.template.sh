@@ -8,8 +8,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 
   cd ..
   printf "# Source Code\n\n"
-  # log_files README.md Makefile
-  # log_directory src .js .css
+  # @commands
 
   cd prompt
   cat task.md

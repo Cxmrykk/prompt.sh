@@ -3,20 +3,14 @@ files=()
 
 # Write the NUL-separated paths of all files that are not ignored to the given
 # file, relative to target_dir.
-#
-# Git does the pattern matching. The empty temporary repository makes it treat
-# every file as untracked, so neither the project's index nor its .gitignore
-# has any effect.
-list_unignored_files() {
+list_candidates() {
     local output="$1"
     local pattern
-    local ls_args=(-z --others)
+    local ls_args=()
 
-    if ! command -v git >/dev/null 2>&1; then
-        echo "Error: Git is required but was not found." >&2
-        exit 1
+    if [ "$use_gitignore" = true ]; then
+        ls_args+=(--exclude-standard)
     fi
-
     if [[ -n "$ignore_file" ]]; then
         ls_args+=("--exclude-from=$ignore_file")
     fi
@@ -24,9 +18,7 @@ list_unignored_files() {
         ls_args+=("--exclude=$pattern")
     done
 
-    git init -q --template= "$TMP_DIR" || exit 1
-    git -C "$target_dir" --git-dir="$TMP_DIR/.git" --work-tree="$root_dir" \
-        ls-files "${ls_args[@]}" > "$output" || exit 1
+    list_unignored_files "$root_dir" "$target_dir" "$output" "${ls_args[@]}"
 }
 
 # Check whether a path ends with one of the requested extensions
@@ -62,13 +54,14 @@ sort_files() {
     fi
 }
 
-# Fill the files array from directory, extensions and ignore patterns
+# Fill the files array from directory, extensions, ignore patterns and
+# excluded files
 collect_files() {
     local path file
     local matches=()
     local listing="$TMP_DIR/listing"
 
-    list_unignored_files "$listing"
+    list_candidates "$listing"
 
     while IFS= read -r -d '' path; do
         file="${directory%/}/$path"
@@ -76,6 +69,10 @@ collect_files() {
         # Git lists a nested repository as a single entry with a trailing slash
         if [[ "$path" == */ ]]; then
             echo "Note: Skipped nested repository '$file'. Log it separately if needed." >&2
+            continue
+        fi
+
+        if is_excluded_file "$path"; then
             continue
         fi
 

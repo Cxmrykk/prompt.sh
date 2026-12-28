@@ -1,15 +1,15 @@
 # Helper function to resolve absolute path
 get_full_path() {
-    if command -v realpath >/dev/null 2>&1; then
-        realpath "$1"
-    elif command -v readlink >/dev/null 2>&1; then
-        readlink -f "$1"
-    else
-        # Simple manual resolution fallback
-        if [[ "$1" = /* ]]; then
-            echo "$1"
-        else
-            echo "$PWD/$1"
-        fi
+    local resolved directory
+
+    # Older macOS versions have no realpath, and a readlink without -f
+    if resolved=$(realpath "$1" 2>/dev/null) ||
+        resolved=$(readlink -f "$1" 2>/dev/null); then
+        printf '%s\n' "$resolved"
+        return 0
     fi
+
+    # Resolve the directory only, which leaves a symlinked file as it is
+    directory=$(CDPATH= cd -- "$(dirname -- "$1")" 2>/dev/null && pwd -P) || return 1
+    printf '%s\n' "${directory%/}/${1##*/}"
 }

@@ -24,15 +24,31 @@ print_cleanup_command() {
     printf '%s\n' "$cleanup_command" | sed 's/^/    /'
 }
 
+# Bash 3.2, which comes with macOS, lacks some options of "read"
+has_modern_read() {
+    [ "${BASH_VERSINFO[0]}" -ge 4 ]
+}
+
 # Drop pending key presses, so that keys pressed while a command was running
 # are not taken as an answer. Piped input is left alone.
 discard_pending_input() {
-    local ignored
+    local ignored terminal_settings
 
-    if [ -t 0 ]; then
+    if [ ! -t 0 ]; then
+        return 0
+    fi
+
+    if has_modern_read; then
         while read -r -s -n 1 -t 0.01 ignored; do
             :
         done
+    else
+        # Make the terminal report the end of input after 0.1 seconds without
+        # any, instead of waiting for more
+        terminal_settings=$(stty -g)
+        stty -icanon -echo min 0 time 1
+        cat > /dev/null
+        stty "$terminal_settings"
     fi
 }
 
@@ -48,12 +64,12 @@ read_cleanup_action() {
         # Without any more input, nothing can be approved
         IFS= read -r -s -n 1 key || key="q"
 
-        case "${key,,}" in
-            r) cleanup_action="run" ;;
-            a) cleanup_action="all" ;;
-            s) cleanup_action="skip" ;;
-            e) cleanup_action="edit" ;;
-            q) cleanup_action="quit" ;;
+        case "$key" in
+            r|R) cleanup_action="run" ;;
+            a|A) cleanup_action="all" ;;
+            s|S) cleanup_action="skip" ;;
+            e|E) cleanup_action="edit" ;;
+            q|Q) cleanup_action="quit" ;;
             # Arrow keys and the like send several characters starting with
             # Escape. The rest must not be read as shortcuts.
             $'\033') discard_pending_input ;;
@@ -62,7 +78,7 @@ read_cleanup_action() {
     echo "$cleanup_action"
 }
 
-# Print the editor command to use for multi-line commands
+# Print the editor command to use for commands that cannot be edited in place
 find_editor() {
     local name
 
@@ -94,9 +110,9 @@ edit_cleanup_command() {
         code="${code#*$'\n'}"
     done
 
-    if [[ "$code" == *$'\n'* ]]; then
+    if [[ "$code" == *$'\n'* ]] || ! has_modern_read; then
         editor=$(find_editor) || {
-            echo "No editor found. Set EDITOR to edit multi-line commands." >&2
+            echo "No editor found. Set EDITOR to edit this command." >&2
             return 0
         }
         printf '%s\n' "$cleanup_command" > "$edit_file"

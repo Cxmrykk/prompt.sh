@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Start in the prompt directory, so this can be run from anywhere.
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
@@ -13,4 +13,4 @@ cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
   cd prompt
   cat task.md
 
-) | wl-copy
+) | @clipboard

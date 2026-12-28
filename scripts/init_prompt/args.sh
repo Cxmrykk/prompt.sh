@@ -14,11 +14,10 @@ print_usage() {
 
 # Set max_size in bytes from a number with an optional K, M or G unit
 parse_max_size() {
-    local size_re='^([0-9]+)([KMG]?)B?$'
-    local value="${1^^}"
+    local size_re='^([0-9]+)([KkMmGg]?)[Bb]?$'
     local number
 
-    if [[ ! "$value" =~ $size_re ]]; then
+    if [[ ! "$1" =~ $size_re ]]; then
         echo "Error: Invalid size '$1'. Use for example 90000, 150KB or 2MB." >&2
         exit 1
     fi
@@ -26,9 +25,9 @@ parse_max_size() {
     # Force base 10, so that leading zeros do not mean octal
     number=$((10#${BASH_REMATCH[1]}))
     case "${BASH_REMATCH[2]}" in
-        K) max_size=$((number * 1024)) ;;
-        M) max_size=$((number * 1024 * 1024)) ;;
-        G) max_size=$((number * 1024 * 1024 * 1024)) ;;
+        K|k) max_size=$((number * 1024)) ;;
+        M|m) max_size=$((number * 1024 * 1024)) ;;
+        G|g) max_size=$((number * 1024 * 1024 * 1024)) ;;
         *) max_size=$number ;;
     esac
 }

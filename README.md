@@ -8,15 +8,15 @@ Small Bash tools for coding with any AI chat. No agents and no API keys, just co
 
 ## Install
 
-You need Linux with Bash 4+, GNU Make, Git, Python 3 and `wl-clipboard`. Not on Wayland? See [Clipboard tools](DOCS.md#clipboard-tools).
-
-Download this repository, open a terminal in it and run:
+On Linux or macOS, run this in a terminal:
 
 ```bash
-make install
+curl -fsSL https://raw.githubusercontent.com/Cxmrykk/prompt.sh/HEAD/install.sh | sh
 ```
 
-The commands go to `~/.local/bin`. If your terminal can't find that folder, the installer tells you what to add.
+The installer checks what your system has and tells you if anything is missing. The commands go to `~/.local/bin`, which is added to your `PATH` if needed.
+
+To update, run the same command again. See [Installation](DOCS.md#installation) for other options.
 
 ## Quick start
 
@@ -44,7 +44,7 @@ In a Git project, this folder is kept out of your commits.
 
 ### 2. Describe your task
 
-Open `prompt/task.md` and replace the placeholder. Keep the "Response Format" part below it.
+Open `prompt/task.md` and replace the placeholder at the end. Keep the "Response Format" part above it.
 
 ```md
 # Task
@@ -94,11 +94,10 @@ That's it. For your next task, go back to step 2.
 ## Uninstall
 
 ```bash
-make uninstall
+rm ~/.local/bin/{init_prompt,apply_changes,log_files,log_directory}
 ```
 
 ## More
 
 - [DOCS.md](DOCS.md): more examples and every option.
 - [AGENTS.md](AGENTS.md): how to work on this project's code.
-

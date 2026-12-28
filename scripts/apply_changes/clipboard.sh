@@ -1,15 +1,16 @@
-# Print the clipboard contents using whichever utility is available
+# Print the clipboard contents using the tool that suits this system
 get_clipboard() {
-    if command -v wl-paste >/dev/null 2>&1; then
-        wl-paste
-    elif command -v xclip >/dev/null 2>&1; then
-        xclip -selection clipboard -o
-    elif command -v pbpaste >/dev/null 2>&1; then
-        pbpaste
-    elif command -v xsel >/dev/null 2>&1; then
-        xsel --clipboard --output
-    else
-        echo "Error: No clipboard utility found (wl-clipboard, xclip, xsel, pbpaste)." >&2
+    local tool
+
+    tool=$(detect_clipboard_tool) || {
+        echo "Error: No clipboard tool found. Install wl-clipboard (Wayland), or xclip or xsel (X11)." >&2
         exit 1
-    fi
+    }
+
+    case "$tool" in
+        pbcopy) pbpaste ;;
+        wl-copy) wl-paste ;;
+        xclip) xclip -selection clipboard -o ;;
+        xsel) xsel --clipboard --output ;;
+    esac
 }

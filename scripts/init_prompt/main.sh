@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Create a prompt directory skeleton in the current directory.
 
@@ -9,6 +9,10 @@ set -e
 # @include ../common/tmp_dir.sh
 
 # @include ../common/list_unignored_files.sh
+
+# @include ../common/clipboard.sh
+
+# @include copy_command.sh
 
 # @include plan.sh
 

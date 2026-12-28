@@ -3,6 +3,9 @@
 # Shell blocks without a path are cleanup commands if they come after the last
 # file, or are in a section titled "Cleanup".
 #
+# This has to work in any awk (gawk, mawk, BusyBox, macOS). In particular,
+# older versions of mawk do not support {n,m} in regular expressions.
+#
 # Expects: tmp_dir (via -v)
 # Writes:  <tmp_dir>/<n>.txt      contents of each captured block
 #          <tmp_dir>/map.txt      "target|tmp file" for blocks with content
@@ -26,8 +29,9 @@ BEGIN {
     sub(/\r$/, "")
 }
 
-# Helper function: Check if a string strictly looks like a valid file path
-function is_path(s,   base) {
+# Helper function: Check if a string strictly looks like a valid file path.
+# Callers rely on RSTART and RLENGTH, so this must not use match().
+function is_path(s,   base, extension) {
     # 0. Reject shebang remnants and other non-path noise
     if (s ~ /^[!=<>|&$]/) return 0
 
@@ -53,8 +57,13 @@ function is_path(s,   base) {
     # 5. Match hidden config files (e.g., .gitignore, .env)
     if (base ~ /^\.[A-Za-z0-9_-]+$/) return 1
 
-    # 6. Traditional file extension (e.g., ends with .py, .html, .yaml)
-    if (base ~ /\.[A-Za-z0-9]{1,10}$/) return 1
+    # 6. Traditional file extension of up to 10 characters
+    #    (e.g., ends with .py, .html, .yaml)
+    if (base ~ /\.[A-Za-z0-9]+$/) {
+        extension = base
+        sub(/.*\./, "", extension)
+        if (length(extension) <= 10) return 1
+    }
 
     # 7. Extension-less file WITH a directory component
     #    (e.g., bin/deploy, ./run, ~/.local/bin/tool, /usr/local/bin/foo).

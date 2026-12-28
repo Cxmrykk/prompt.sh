@@ -1,4 +1,5 @@
-# Print the skeleton for prompt.sh, with a marker line for the log commands.
+# Print the skeleton for prompt.sh, with markers for the log commands and the
+# clipboard command.
 # The include below is expanded at build time.
 prompt_template() {
     cat <<'PROMPT_TEMPLATE'
@@ -22,9 +23,11 @@ logignore_template() {
 LOGIGNORE_TEMPLATE
 }
 
-# Print prompt.sh with log commands for the current directory
+# Print prompt.sh with log commands for the current directory and a clipboard
+# command for this system
 print_prompt_script() {
     local commands=""
+    local copy_command
     local line
 
     if can_scan; then
@@ -33,12 +36,13 @@ print_prompt_script() {
     if [ -z "$commands" ]; then
         commands=$(example_commands)
     fi
+    copy_command=$(find_copy_command)
 
     while IFS= read -r line; do
         if [[ "$line" == *"# @commands" ]]; then
             printf '%s\n' "$commands"
         else
-            printf '%s\n' "$line"
+            printf '%s\n' "${line//@clipboard/$copy_command}"
         fi
     done < <(prompt_template)
 }

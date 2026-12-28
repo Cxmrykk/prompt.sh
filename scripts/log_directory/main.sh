@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Log the contents of every matching file in a directory as Markdown code blocks.
 

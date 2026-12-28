@@ -2,19 +2,31 @@
 # The array is declared at file scope so every function can share it.
 declare -a cleanup_commands=()
 
+# Print any errors and warnings about the syntax of the given text. This uses
+# the same Bash that will run the commands. The C locale avoids unrelated
+# warnings about missing locales.
+print_syntax_errors() {
+    LC_ALL=C "$BASH" -O extglob -n <<< "$1" 2>&1
+}
+
 # Check whether the given text is a complete command, as opposed to the start
 # of a loop, a quoted string, a here-document, etc.
 is_complete_command() {
     local continuation_re='(^|[^\\])(\\\\)*\\$'
+    local probe="$1"$'\n)'
 
     # Bash accepts a trailing line continuation, so check for it separately
     if [[ "$1" =~ $continuation_re ]]; then
         return 1
     fi
 
-    # An unterminated here-document only causes a warning, so any output counts.
-    # The C locale avoids unrelated warnings about missing locales.
-    [ -z "$(LC_ALL=C bash -O extglob -n <<< "$1" 2>&1)" ]
+    if [ -n "$(print_syntax_errors "$1")" ]; then
+        return 1
+    fi
+
+    # Bash 3.2 does not warn about an unterminated here-document. The stray
+    # parenthesis in the probe is an error, unless it became part of one.
+    [ -n "$(print_syntax_errors "$probe")" ]
 }
 
 # Append the commands in a file to cleanup_commands. Comments are kept with the

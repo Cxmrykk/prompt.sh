@@ -9,7 +9,6 @@ declare -a new_targets=()
 declare -a new_tmps=()
 declare -a invalid_targets=()
 declare -a duplicate_targets=()
-declare -A last_index=()
 
 # Targets whose code block contained only a path header
 load_empty_targets() {
@@ -36,20 +35,28 @@ load_raw_targets() {
         fi
         # Expand leading ~ to the home directory absolute path
         if [[ "$target" == "~"* ]]; then
-            target="${target/#\~/$HOME}"
+            target="$HOME${target:1}"
         fi
         raw_targets+=("$target")
         raw_tmps+=("$tmp")
     done < "$TMP_DIR/map.txt"
 }
 
+# Check whether the target at the given index appears again further on
+is_repeated_later() {
+    local target="${raw_targets[$1]}"
+    local i
+
+    for ((i = $1 + 1; i < ${#raw_targets[@]}; i++)); do
+        if [ "${raw_targets[$i]}" = "$target" ]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 classify_targets() {
     local i target tmp
-
-    # Determine the last occurrence of each target (later blocks win).
-    for i in "${!raw_targets[@]}"; do
-        last_index["${raw_targets[$i]}"]=$i
-    done
 
     for i in "${!raw_targets[@]}"; do
         target="${raw_targets[$i]}"
@@ -61,8 +68,8 @@ classify_targets() {
             continue
         fi
 
-        # Skip all but the final block for a repeated path
-        if [ "${last_index[$target]}" != "$i" ]; then
+        # Skip all but the final block for a repeated path (later blocks win)
+        if is_repeated_later "$i"; then
             duplicate_targets+=("$target")
             continue
         fi

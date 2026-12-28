@@ -1,8 +1,10 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Abort on unhandled errors and on any failing stage of a pipeline.
 # (pipefail alone does nothing without -e.)
 set -eo pipefail
+
+# @include ../common/clipboard.sh
 
 # @include clipboard.sh
 

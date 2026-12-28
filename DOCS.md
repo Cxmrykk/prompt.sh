@@ -29,7 +29,7 @@ New here? Start with the [README](README.md). This page has more examples, follo
 `init_prompt` scans your project and writes the commands for you. A generated `prompt/prompt.sh` looks like this:
 
 ```bash
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Start in the prompt directory, so this can be run from anywhere.
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
@@ -54,6 +54,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 
 ) | wl-copy
 ```
+
+The last line depends on your system. See [Clipboard tools](#clipboard-tools).
 
 It is a normal script, so edit it freely. Paths are relative to the project's main folder.
 
@@ -105,7 +107,7 @@ git diff
 printf '```\n\n'
 ```
 
-Check the size of the copied prompt in bytes:
+Check the size of the copied prompt in bytes. This uses the paste command for Wayland, so use `pbpaste` on macOS:
 
 ```bash
 ./prompt/prompt.sh
@@ -126,7 +128,7 @@ log_directory src .js .css
 # Largest files first
 log_directory -s src .js
 
-# Straight to the clipboard
+# Straight to the clipboard (pbcopy on macOS)
 log_directory src .js | wl-copy
 ```
 
@@ -192,6 +194,44 @@ Commands are offered even if you decline the file changes. Press `CTRL+C` at a p
 
 ## Installation
 
+### With the installer
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Cxmrykk/prompt.sh/HEAD/install.sh | sh
+```
+
+It works on Linux and macOS, and does the following:
+
+1. Downloads this repository to a temporary directory.
+2. Looks for the [required tools](#requirements). If some are missing on Linux, it shows the command that installs them and asks before running it. It knows `apt-get`, `dnf`, `pacman`, `zypper`, `apk` and `xbps-install`.
+3. Compiles the scripts and installs them to `~/.local/bin`.
+4. Adds that directory to your `PATH` in the profile of your shell, if it isn't there yet. Bash, Zsh and Fish are recognized. Other shells use `~/.profile`.
+
+These variables change what it does:
+
+| Variable                   | Default            | Purpose                                      |
+| -------------------------- | ------------------ | -------------------------------------------- |
+| `PREFIX`                   | `~/.local`         | Base directory. Scripts go in its `bin`.     |
+| `BINDIR`                   | `$PREFIX/bin`      | Exact directory for the scripts.             |
+| `PROMPT_SH_REF`            | The default branch | Branch, tag or commit to install.            |
+| `PROMPT_SH_NO_MODIFY_PATH` | `0`                | Set to `1` to leave your shell profile alone. |
+
+Set them for `sh`, not for `curl`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Cxmrykk/prompt.sh/HEAD/install.sh | BINDIR="$HOME/bin" sh
+```
+
+To uninstall, delete the scripts. If the installer changed your shell profile, remove the lines below "Added by the prompt.sh installer" too.
+
+```bash
+rm ~/.local/bin/{init_prompt,apply_changes,log_files,log_directory}
+```
+
+### From a copy of the repository
+
+Use this if you want to change the scripts or [templates](#default-templates). It needs Make.
+
 | Command          | Action                                      |
 | ---------------- | ------------------------------------------- |
 | `make`           | Compile the scripts into `build/`.          |
@@ -217,23 +257,34 @@ make uninstall PREFIX=/some/dir
 
 ## Requirements
 
-All scripts use `/bin/bash`, which must be version 4 or newer. The one that comes with macOS is older.
+You need Linux or macOS. All scripts use the first `bash` on your `PATH`, which must be version 3.2 or newer. The one that comes with macOS is fine.
 
-| For                | You need                                                                    |
-| ------------------ | --------------------------------------------------------------------------- |
-| Installing         | GNU Make                                                                    |
-| `init_prompt`      | Git and Python 3. Without them, it writes placeholder commands.             |
-| `prompt/prompt.sh` | `wl-copy`, or [another clipboard tool](#clipboard-tools)                    |
-| `apply_changes`    | `wl-paste`, `xclip`, `pbpaste` or `xsel`                                    |
-| `log_directory`    | Git. Also GNU coreutils for `--sort-top` and Python 3 for `--tree`.         |
+| For                | You need                                                        |
+| ------------------ | --------------------------------------------------------------- |
+| `init_prompt`      | Git and Python 3. Without them, it writes placeholder commands. |
+| `prompt/prompt.sh` | A [clipboard tool](#clipboard-tools)                            |
+| `apply_changes`    | A [clipboard tool](#clipboard-tools)                            |
+| `log_directory`    | Git. Also Python 3 for `--tree`.                                |
+
+On macOS, Git and Python 3 are part of Apple's Command Line Tools:
+
+```bash
+xcode-select --install
+```
 
 Without Python 3, `log_directory` sorts paths alphabetically instead of listing directories first.
 
 ## Clipboard tools
 
-`apply_changes` uses the first tool it finds, in this order: `wl-paste`, `xclip`, `pbpaste`, `xsel`.
+The tool is chosen to match your system. If there are several, the first one that is installed is used:
 
-`prompt/prompt.sh` always uses `wl-copy`, which is for Wayland. For anything else, change its last line:
+| System  | Tools                                                               |
+| ------- | ------------------------------------------------------------------- |
+| macOS   | `pbcopy`, which is always there                                     |
+| Wayland | `wl-copy` from `wl-clipboard`, then `xclip` or `xsel` with XWayland |
+| X11     | `xclip`, then `xsel`                                                |
+
+`apply_changes` checks this every time it runs. `init_prompt` checks it once and writes the result to the last line of `prompt/prompt.sh`. If you change systems later, run `init_prompt -f` or edit that line yourself:
 
 | Tool       | Last line                          |
 | ---------- | ---------------------------------- |
@@ -242,7 +293,7 @@ Without Python 3, `log_directory` sorts paths alphabetically instead of listing 
 | `xsel`     | `) \| xsel --clipboard --input`    |
 | `pbcopy`   | `) \| pbcopy`                      |
 
-To use another tool in all new projects, change the [default template](#default-templates).
+To always use another tool in new projects, change the [default template](#default-templates).
 
 ## `init_prompt`
 
@@ -261,7 +312,7 @@ Run it from the top level of the project. It creates:
 
 - `prompt/.logignore`: the [ignore file](#ignore-files).
 - `prompt/prompt.sh`: the script that builds and copies the prompt.
-- `prompt/task.md`: your task and the response format for the model.
+- `prompt/task.md`: the response format for the model and your task.
 
 Existing files are kept. Only `prompt/prompt.sh` can be replaced, using `-f`. If `.git/info/exclude` exists, `prompt` is added to it. This keeps the directory out of Git without changing `.gitignore`.
 
@@ -349,7 +400,7 @@ The generated `prompt/task.md` asks the model to end with a "Cleanup" section if
 - Directory changes and variables carry over to later commands.
 - If a command fails, you see its exit status and can continue with the next one.
 - If a command calls `exit`, the cleanup ends early.
-- Editing a multi-line command opens `$VISUAL` or `$EDITOR`. If neither is set, `nano`, `vim` or `vi` is used.
+- Editing a multi-line command opens `$VISUAL` or `$EDITOR`. If neither is set, `nano`, `vim` or `vi` is used. In Bash 3.2, such as on macOS, this goes for all commands.
 
 ## Ignore files
 
@@ -401,7 +452,7 @@ Files given with `-x` are always left out.
 
 ## Default templates
 
-To change what `init_prompt` creates in every new project, edit these files in this repository:
+To change what `init_prompt` creates in every new project, edit these files in a [copy of this repository](#from-a-copy-of-the-repository):
 
 | Template                                 | Becomes             |
 | ---------------------------------------- | ------------------- |
@@ -409,5 +460,6 @@ To change what `init_prompt` creates in every new project, edit these files in t
 | `scripts/init_prompt/task.template`      | `prompt/task.md`    |
 | `scripts/init_prompt/logignore.template` | `prompt/.logignore` |
 
-Keep the `# @commands` line in `prompt.template.sh`, because the generated commands go there. Then run `make install` again. Existing projects are not changed.
+In `prompt.template.sh`, keep the `# @commands` line, because the generated commands go there. `@clipboard` is replaced by the copy command for your system. Put your own command there to always use that instead.
 
+Then run `make install`. Existing projects are not changed.

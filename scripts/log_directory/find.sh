@@ -45,10 +45,22 @@ sort_files_dir_first() {
     fi
 }
 
+# Print the size in bytes and the path of each given file, separated by a tab.
+# The options of stat differ between systems, so this uses wc.
+print_file_sizes() {
+    local file size
+
+    for file in "$@"; do
+        size=$(wc -c < "$file")
+        # The arithmetic drops the padding that some versions of wc add
+        printf '%s\t%s\n' "$((size))" "$file"
+    done
+}
+
 # Print the given paths in the requested order
 sort_files() {
     if [ "$sort_top" = true ]; then
-        printf '%s\0' "$@" | xargs -0 stat --printf '%s\t%n\n' -- | sort -nr | cut -f2-
+        print_file_sizes "$@" | sort -nr | cut -f2-
     else
         printf '%s\n' "$@" | sort_files_dir_first
     fi

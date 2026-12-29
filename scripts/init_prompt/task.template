@@ -2,6 +2,25 @@
 
 Respond however you see fit, but give the complete, untruncated contents of each new or modified file in its own code block, with its path in backticks just above. If any commands should be run afterwards (removing old files, git commands, etc.), end with a "Cleanup" section that has them in `bash` code blocks without a path.
 
+The only exception is files shown in part, with labels such as "Lines 1-100:". Never return those in full. Change them with edits instead, using one block per file that holds all of its edits:
+
+`src/example.js`:
+
+```js
+<<<<<<< SEARCH
+const oldName = 1;
+=======
+const newName = 1;
+>>>>>>> REPLACE
+
+<<<<<<< SEARCH
+removeThisLine();
+=======
+>>>>>>> REPLACE
+```
+
+The search text must be exact, whole lines that occur only once in the file.
+
 # Task
 
 [**Describe the task here**.]

@@ -6,11 +6,17 @@ set -eo pipefail
 
 # @include ../common/clipboard.sh
 
+# @include ../common/ends_with_newline.sh
+
 # @include clipboard.sh
 
 # @include parser.sh
 
 # @include targets.sh
+
+# @include edits.sh
+
+# @include edit_targets.sh
 
 # @include report.sh
 
@@ -30,15 +36,19 @@ main() {
     parse_clipboard
 
     load_empty_targets
+    load_skipped_blocks
     load_cleanup_commands
 
-    if [ -f "$TMP_DIR/map.txt" ]; then
+    if [ -f "$TMP_DIR/map.txt" ] || [ -f "$TMP_DIR/edits.txt" ]; then
         load_raw_targets
+        load_edit_targets
         classify_targets
+        classify_edits
         print_warnings
 
         # Exit if nothing valid was found
-        if [ ${#overwrite_targets[@]} -eq 0 ] && [ ${#new_targets[@]} -eq 0 ]; then
+        if [ ${#overwrite_targets[@]} -eq 0 ] && [ ${#new_targets[@]} -eq 0 ] &&
+            [ ${#edit_targets[@]} -eq 0 ]; then
             echo "Error: No valid files to process."
             exit 1
         fi
@@ -46,13 +56,12 @@ main() {
         print_summary
         if confirm_changes; then
             write_files
-            echo ""
-            echo -e "\033[1;32mSuccess! All changes applied.\033[0m"
+            print_result
         else
             echo "No files were changed."
         fi
     else
-        print_empty_note
+        print_notes
 
         if [ ${#cleanup_commands[@]} -eq 0 ]; then
             echo "Error: No valid file paths paired with code blocks were found in the clipboard."

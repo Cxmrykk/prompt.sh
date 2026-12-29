@@ -10,6 +10,14 @@ write_files() {
         cat "$tmp" > "$target"
     done
 
+    # Save the results of the edits, which were prepared earlier
+    for i in "${!edit_targets[@]}"; do
+        target="${edit_targets[$i]}"
+        tmp="${edit_results[$i]}"
+        echo "Editing: $target"
+        cat "$tmp" > "$target"
+    done
+
     # Create new files
     for i in "${!new_targets[@]}"; do
         target="${new_targets[$i]}"

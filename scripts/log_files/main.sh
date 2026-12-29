@@ -6,6 +6,10 @@
 
 # @include ../common/get_full_path.sh
 
+# @include ../common/ends_with_newline.sh
+
+# @include lines.sh
+
 # @include output.sh
 
 main() {
@@ -19,13 +23,20 @@ main() {
         exit 1
     fi
 
+    if [ ${#line_ranges[@]} -gt 0 ] && [ ${#files_to_process[@]} -gt 1 ]; then
+        echo "Error: Only one file is allowed with --lines." >&2
+        exit 1
+    fi
+
     # Process each file argument
     for file_to_log in "${files_to_process[@]}"; do
         if [ -f "$file_to_log" ]; then
-            if [ -r "$file_to_log" ]; then
-                print_file_content "$file_to_log"
-            else
+            if [ ! -r "$file_to_log" ]; then
                 echo "Warning: File '$file_to_log' is not readable. Skipping." >&2
+            elif [ ${#line_ranges[@]} -gt 0 ]; then
+                print_file_lines "$file_to_log"
+            else
+                print_file_content "$file_to_log"
             fi
         else
             echo "Warning: File '$file_to_log' not found or is not a regular file. Skipping." >&2

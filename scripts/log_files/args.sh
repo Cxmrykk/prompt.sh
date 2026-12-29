@@ -3,9 +3,10 @@ full_path=false
 files_to_process=()
 
 print_usage() {
-    echo "Usage: $0 [-p|--full-path] <file1> [file2] ..."
+    echo "Usage: $0 [-p|--full-path] [-l|--lines <list>] <file1> [file2] ..."
     echo "Logs the content of specified files with syntax highlighting."
     echo "  -p, --full-path:          Print the absolute path in the header of each file block."
+    echo "  -l, --lines <list>:       Print only these lines of a single file, e.g. 282, 1-100, 400- or 1-3,120-122."
 }
 
 # Parse arguments to support flags and files mixed or in order
@@ -15,6 +16,14 @@ parse_args() {
             -p|--full-path)
                 full_path=true
                 shift
+                ;;
+            -l|--lines)
+                if [[ $# -lt 2 ]]; then
+                    echo "Error: $1 requires a list of lines." >&2
+                    exit 1
+                fi
+                parse_line_list "$2"
+                shift 2
                 ;;
             --)
                 shift

@@ -1,6 +1,7 @@
 # Load the parser's results and sort them into categories.
 # These arrays are declared at file scope so every function can share them.
 declare -a empty_targets=()
+declare -a skipped_blocks=()
 declare -a raw_targets=()
 declare -a raw_tmps=()
 declare -a overwrite_targets=()
@@ -25,19 +26,48 @@ load_empty_targets() {
     done < "$TMP_DIR/empty.txt"
 }
 
+# Descriptions of blocks that are not applied, such as copied excerpts
+load_skipped_blocks() {
+    local line
+
+    if [ ! -f "$TMP_DIR/skipped.txt" ]; then
+        return 0
+    fi
+
+    while IFS= read -r line; do
+        skipped_blocks+=("$line")
+    done < "$TMP_DIR/skipped.txt"
+}
+
+# Expand leading ~ to the home directory absolute path
+expand_home() {
+    local target="$1"
+
+    if [[ "$target" == "~"* ]]; then
+        target="$HOME${target:1}"
+    fi
+    printf '%s\n' "$target"
+}
+
+# Check whether two paths lead to the same file, even if they are written
+# differently. Files that don't exist yet are compared by path only.
+is_same_file() {
+    [ "$1" = "$2" ] || [ "$1" -ef "$2" ]
+}
+
 # Collect the raw mapping first so duplicates can be resolved before writing.
 load_raw_targets() {
     local target tmp
+
+    if [ ! -f "$TMP_DIR/map.txt" ]; then
+        return 0
+    fi
 
     while IFS="|" read -r target tmp; do
         if [ -z "$target" ]; then
             continue
         fi
-        # Expand leading ~ to the home directory absolute path
-        if [[ "$target" == "~"* ]]; then
-            target="$HOME${target:1}"
-        fi
-        raw_targets+=("$target")
+        raw_targets+=("$(expand_home "$target")")
         raw_tmps+=("$tmp")
     done < "$TMP_DIR/map.txt"
 }
@@ -65,6 +95,11 @@ classify_targets() {
         # Security: Prevent path traversal (absolute paths are allowed)
         if [[ "$target" == *../* ]]; then
             invalid_targets+=("$target")
+            continue
+        fi
+
+        # A file with both edits and a full block is reported with the edits
+        if has_edits "$target"; then
             continue
         fi
 

@@ -5,6 +5,7 @@ New here? Start with the [README](README.md). This page has more examples, follo
 **Examples**
 
 - [Choose what to send](#choose-what-to-send)
+- [Send part of a large file](#send-part-of-a-large-file)
 - [Add more to the prompt](#add-more-to-the-prompt)
 - [Print files without a prompt](#print-files-without-a-prompt)
 - [Apply a reply](#apply-a-reply)
@@ -76,6 +77,8 @@ XF=(
 )
 ```
 
+You can also [send only part of it](#send-part-of-a-large-file).
+
 **Leave out a group of files.** Use a pattern:
 
 ```bash
@@ -88,6 +91,59 @@ log_directory -g src .js -e '*.test.js' -e 'legacy/'
 init_prompt -n
 init_prompt -f
 ```
+
+## Send part of a large file
+
+Keep the file in the `XF` array, so that it isn't sent in full, and log the lines that matter:
+
+```bash
+log_directory -g src .css .js -x "${XF[@]}"
+log_files -l 1-3,120-122 src/data/cities.js
+```
+
+The prompt then contains the total number of lines and a labelled block for each range:
+
+~~~md
+`src/data/cities.js` (9120 lines):
+
+Lines 1-3:
+
+```js
+import { createCity } from "../city.js";
+
+export const cities = [
+```
+
+Lines 120-122:
+
+```js
+  createCity("Lisbon", 38.72, -9.14),
+  createCity("Ljubljana", 46.06, 14.51),
+  createCity("Lodz", 51.76, 19.46),
+```
+~~~
+
+To find the right lines, search the file with line numbers:
+
+```bash
+grep -n 'Lisbon' src/data/cities.js
+```
+
+The model can't return a file that it has only seen in part, so the generated `prompt/task.md` asks for [edits](#edits) instead:
+
+~~~md
+`src/data/cities.js`:
+
+```js
+<<<<<<< SEARCH
+  createCity("Lodz", 51.76, 19.46),
+=======
+  createCity("Łódź", 51.76, 19.46),
+>>>>>>> REPLACE
+```
+~~~
+
+If your `prompt/task.md` is from an older version, it doesn't mention edits yet. Move it out of the way, run `init_prompt` to create a new one, and copy your task over.
 
 ## Add more to the prompt
 
@@ -122,6 +178,9 @@ wl-paste | wc -c
 # Two files
 log_files README.md Makefile
 
+# The first 20 lines of a file
+log_files -l 1-20 README.md
+
 # All .js and .css files in src
 log_directory src .js .css
 
@@ -137,10 +196,11 @@ With `-t`, the output starts with a tree of the matching files:
 ```text
 scripts/log_files
 ├── args.sh
+├── lines.sh
 ├── main.sh
 └── output.sh
 
-0 directories, 3 files
+0 directories, 4 files
 ```
 
 ## Apply a reply
@@ -175,6 +235,8 @@ npm test
 This overwrites `src/app.js`, creates `src/dates.js` and offers two cleanup commands.
 
 Run it from the project's main folder, because paths are relative to where you are. See [How files are found](#how-files-are-found) for the exact rules.
+
+A block can also change some lines of a file and leave the rest alone. See [Edits](#edits).
 
 ## Go through cleanup commands
 
@@ -356,12 +418,28 @@ Run it without arguments to see the options.
 log_files [options] <file> [file ...]
 ```
 
-| Option              | Action                                                  |
-| ------------------- | ------------------------------------------------------- |
-| `-p`, `--full-path` | Show absolute paths above the files.                    |
-| `--`                | Treat everything after this as a file name.             |
+| Option                | Action                                                  |
+| --------------------- | ------------------------------------------------------- |
+| `-p`, `--full-path`   | Show absolute paths above the files.                    |
+| `-l`, `--lines <list>` | Print only these lines. Allows one file only.          |
+| `--`                  | Treat everything after this as a file name.             |
 
 It ignores nothing, so a file you name is always printed. Missing or unreadable files are skipped with a warning.
+
+### Choosing lines
+
+The list for `-l` has one or more of these forms, separated by commas:
+
+| Form    | Meaning                   |
+| ------- | ------------------------- |
+| `282`   | Line 282                  |
+| `1-100` | Lines 1 to 100, inclusive |
+| `400-`  | Line 400 to the end       |
+
+- Lines start at 1. A range without a start, such as `-30`, is an error. Use `1-30` instead.
+- Lines are always printed in the order of the file. Ranges that overlap or touch are joined.
+- Ranges stop at the end of the file. If none of the lines exist, you get a warning and no output.
+- The labels show the lines that were actually printed.
 
 ## `apply_changes`
 
@@ -369,16 +447,16 @@ It has no options. It reads the clipboard, shows what it found and asks before e
 
 ### How files are found
 
-A code block is written to a file if its path is in one of these places:
+A code block belongs to a file if its path is in one of these places:
 
 - In backticks above the block, such as `` `src/app.js`: `` or a heading. The closest one counts.
 - In a comment on the first line of the block, such as `// src/app.js`. After a shebang, the second line works too.
 
 Some details to know:
 
-- Each block replaces the whole file. Partial snippets with a path would overwrite it too.
+- A block replaces the whole file, unless it contains [edits](#edits). Other partial snippets with a path would overwrite the file too.
 - A first-line comment with only a path is removed from the saved file.
-- If a path appears more than once, only the last block is used.
+- If a path has more than one full block, only the last one is used.
 - Absolute paths and `~` are allowed. Paths containing `../` are rejected.
 - Paths can't contain spaces.
 - Names without an extension need a directory, as in `bin/deploy`, unless they are common ones like `Makefile`.
@@ -386,12 +464,64 @@ Some details to know:
 - A block ends at a fence with exactly as many backticks as the one that opened it. A file that contains code blocks itself, such as Markdown, needs a longer outer fence.
 - Missing directories are created. New files are not executable, so scripts may need `chmod +x`.
 
+### Edits
+
+A block with a path contains edits if its first line is `<<<<<<< SEARCH`. A path comment above that line is fine. Everything outside the edits stays as it is:
+
+~~~md
+`src/app.js`:
+
+```js
+<<<<<<< SEARCH
+import { formatDate } from "./dates.js";
+=======
+import { formatDate, parseDate } from "./dates.js";
+>>>>>>> REPLACE
+
+<<<<<<< SEARCH
+const legacyMode = true;
+=======
+>>>>>>> REPLACE
+```
+~~~
+
+The first edit replaces a line and the second one deletes a line. They are listed separately before you are asked:
+
+```text
+Files to EDIT:
+  - src/app.js (2 edits)
+```
+
+How they are applied:
+
+- The search text is compared as whole lines, including spaces and tabs. It must occur exactly once in the file.
+- Every edit is matched against the original file, not the result of earlier edits.
+- An empty replacement deletes the lines.
+- Several blocks with edits for the same file are combined.
+- The file keeps its line endings, and stays with or without a newline at the end.
+- Any existing file can be edited, even if it was sent in full or not at all.
+
+If anything is wrong with one of the edits, the whole file is left alone and you see the reason. Other files can still be applied. These are the possible problems:
+
+- The file doesn't exist.
+- A search text is empty, isn't found or is found more than once.
+- Two edits overlap.
+- A `<<<<<<< SEARCH`, `=======` or `>>>>>>> REPLACE` line is missing or in the wrong place. This also means that such lines can't be part of the text itself, so a file needs a full block to change them.
+- There is text between the edits. Blank lines are fine.
+- The reply has both edits and a full block for the file.
+
+Edits without a path are skipped with a note.
+
+### Copied excerpts
+
+A model may repeat parts of a file that you sent with `log_files -l`. To keep those from replacing the whole file, a block is skipped with a note if the last line of text above it is a label such as `Lines 1-3:` or `Line 282:`. This applies to any block, even one with edits or commands.
+
 ### How cleanup commands are found
 
 The generated `prompt/task.md` asks the model to end with a "Cleanup" section if there are commands to run.
 
 - Commands are `bash`, `sh`, `shell` or `zsh` code blocks without a path.
-- They must come after the last file or be under a "Cleanup" heading.
+- They must come after the last file, including files with edits, or be under a "Cleanup" heading.
 - Multi-line commands, such as loops, are kept together.
 
 ### How cleanup commands run

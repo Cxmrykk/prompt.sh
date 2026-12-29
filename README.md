@@ -54,6 +54,14 @@ Open `prompt/task.md` and replace the placeholder at the end. Keep the "Response
 Move the date code from `src/helpers.js` to a new file, `src/dates.js`.
 ```
 
+> Do we _need_ the `# Response Format` block?
+
+Not necessarily. The LLM usually infers the output format from the code block structure alone.
+
+**However, it is still recommended to keep it when:**
+- using `apply_changes` to replace files
+- specifying partial files with `log_files` in `prompt.sh`, which are costly to edit by hand.
+
 ### 3. Copy the prompt
 
 ```bash
@@ -84,14 +92,14 @@ That's it. For your next task, go back to step 2.
 
 ## Commands
 
-| Command         | What it does                                 |
-| --------------- | -------------------------------------------- |
-| `init_prompt`   | Sets up the `prompt/` folder.                |
-| `apply_changes` | Saves the files from a copied reply.         |
-| `log_files`     | Prints the files you name as Markdown.       |
-| `log_directory` | Prints the files in a folder as Markdown.    |
+| Command         | What it does                                            |
+| --------------- | ------------------------------------------------------- |
+| `init_prompt`   | Sets up the `prompt/` folder.                           |
+| `apply_changes` | Saves the files and edits from a copied reply.          |
+| `log_files`     | Prints the files you name, or some lines of one, as Markdown. |
+| `log_directory` | Prints the files in a folder as Markdown.               |
 
-`prompt.sh` uses the last two to build your prompt.
+`prompt.sh` uses the last two to build your prompt. For files that are too large to send, see [Send part of a large file](DOCS.md#send-part-of-a-large-file).
 
 ## Uninstall
 

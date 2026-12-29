@@ -3,13 +3,18 @@
 # Shell blocks without a path are cleanup commands if they come after the last
 # file, or are in a section titled "Cleanup".
 #
+# Blocks below a label such as "Lines 1-3:" are copies of what log_files
+# printed. They are skipped, because they only contain part of a file.
+#
 # This has to work in any awk (gawk, mawk, BusyBox, macOS). In particular,
 # older versions of mawk do not support {n,m} in regular expressions.
 #
 # Expects: tmp_dir (via -v)
 # Writes:  <tmp_dir>/<n>.txt      contents of each captured block
 #          <tmp_dir>/map.txt      "target|tmp file" for blocks with content
+#          <tmp_dir>/edits.txt    "target|tmp file" for blocks with edits
 #          <tmp_dir>/empty.txt    targets whose block had no content
+#          <tmp_dir>/skipped.txt  descriptions of blocks that are not applied
 #          <tmp_dir>/cleanup.txt  tmp files of the cleanup blocks
 
 BEGIN {
@@ -20,6 +25,9 @@ BEGIN {
     header_locked = 0
     cur_idx = 0
     is_command_block = 0
+    is_excerpt = 0
+    excerpt_file = ""    # File that the latest excerpt belongs to
+    last_text = ""       # Last non-blank line since the previous block
     cleanup_level = 0    # Heading level of the current cleanup section, or 0
     NOT_A_COMMENT = "\001"
 }
@@ -115,6 +123,22 @@ function is_shell_info(s) {
     return s ~ /^(bash|sh|shell|zsh)$/
 }
 
+# Check for the line that starts an edit. As the first line of a block, it
+# means that the block holds edits instead of a whole file.
+function is_search_marker(s) {
+    return s ~ /^<<<<<<< SEARCH[ \t]*$/
+}
+
+# Return "lines <start>-<end>" or "line <number>" if the text is a label that
+# log_files prints above an excerpt, or "" if it is not. Emphasis is ignored.
+function excerpt_label(s) {
+    gsub(/[*_]/, "", s)
+    gsub(/^[ \t]+|[ \t]+$/, "", s)
+    if (s !~ /^(Lines [0-9]+-[0-9]+|Line [0-9]+):$/) return ""
+    sub(/:$/, "", s)
+    return tolower(s)
+}
+
 # Check for a heading or standalone line that says "Cleanup" and little else.
 # Longer titles, such as "Cleanup handling", may well be about files.
 function is_cleanup_title(s) {
@@ -157,7 +181,20 @@ function clear_target() {
     header_locked = 0
 }
 
-# Start capturing a block. The target is empty for possible cleanup commands.
+function report_skipped(description) {
+    print description > (tmp_dir "/skipped.txt")
+}
+
+# Report an excerpt. Only the first one of a file has the path above it, so
+# the path is remembered for those that follow.
+function report_excerpt(label) {
+    if (target_file != "") excerpt_file = target_file
+    if (excerpt_file != "") label = excerpt_file ", " label
+    report_skipped(label " (copied excerpt)")
+}
+
+# Start capturing a block. The target is empty for possible cleanup commands,
+# and for edits that lack a path.
 function register_block(target) {
     file_idx++
     cur_idx = file_idx
@@ -165,11 +202,15 @@ function register_block(target) {
     reg_target[cur_idx] = target
     reg_tmp[cur_idx] = tmp_file
     reg_body[cur_idx] = 0
+    reg_edit[cur_idx] = 0
     reg_cleanup[cur_idx] = (cleanup_level > 0)
 }
 
 function emit(line) {
     if (cur_idx > 0) {
+        if (reg_body[cur_idx] == 0 && is_search_marker(line)) {
+            reg_edit[cur_idx] = 1
+        }
         print line > tmp_file
         reg_body[cur_idx]++
     }
@@ -198,15 +239,27 @@ function reset_block_state() {
             target_file = ""
         }
 
+        state = 2
+        cur_idx = 0
+        is_command_block = 0
+        reset_block_state()
+
+        # Excerpts are never registered, so nothing can be done with them
+        block_label = excerpt_label(last_text)
+        last_text = ""
+        is_excerpt = (block_label != "")
+        if (is_excerpt) {
+            report_excerpt(block_label)
+            next
+        }
+        excerpt_file = ""
+
         # In a cleanup section, a path in the text before a shell block is
         # usually a file being removed. Only a clear label makes it the target.
         if (cleanup_level && is_shell && !target_is_label) {
             target_file = ""
         }
 
-        state = 2
-        cur_idx = 0
-        reset_block_state()
         is_command_block = (is_shell && target_file == "")
 
         # If we have a target file, prepare the mapping
@@ -224,6 +277,8 @@ function reset_block_state() {
         clear_target()
         cur_idx = 0
         is_command_block = 0
+        is_excerpt = 0
+        last_text = ""
         reset_block_state()
         next
     }
@@ -233,10 +288,13 @@ function reset_block_state() {
 (state == 0 || state == 1) {
     is_header = ($0 ~ /^#+/)
 
+    if ($0 !~ /^[ \t]*$/) last_text = $0
+
     # Proactive State Clearing: If we encounter a Markdown heading,
     # we wipe any pending file path to prevent bleed-over from previous sections.
     if (is_header) {
         clear_target()
+        excerpt_file = ""
         state = 0
     }
 
@@ -266,6 +324,8 @@ function reset_block_state() {
 
 # STATE 2: Capturing the code block
 state == 2 {
+    if (is_excerpt) next
+
     line_count++
 
     if (!header_done) {
@@ -298,7 +358,10 @@ state == 2 {
 
         # No path header in this block; stop looking and release any held line.
         header_done = 1
-        if (is_command_block) register_block("")
+        # Edits without a path are captured too, so that they can be reported
+        if (is_command_block || (cur_idx == 0 && !has_hold && is_search_marker($0))) {
+            register_block("")
+        }
         if (has_hold) {
             emit(hold_line)
             has_hold = 0
@@ -322,10 +385,14 @@ END {
 
     for (i = 1; i <= file_idx; i++) {
         if (reg_target[i] == "") {
+            if (reg_edit[i])
+                report_skipped("Edit block without a path")
             # Shell blocks between files are usually just examples
-            if (reg_body[i] > 0 && (reg_cleanup[i] || i > last_file))
+            else if (reg_body[i] > 0 && (reg_cleanup[i] || i > last_file))
                 print reg_tmp[i] >> (tmp_dir "/cleanup.txt")
         }
+        else if (reg_edit[i])
+            print reg_target[i] "|" reg_tmp[i] >> (tmp_dir "/edits.txt")
         else if (reg_body[i] > 0)
             print reg_target[i] "|" reg_tmp[i] >> (tmp_dir "/map.txt")
         else

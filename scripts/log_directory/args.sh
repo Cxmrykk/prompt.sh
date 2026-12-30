@@ -1,18 +1,17 @@
 # Command-line options and their defaults
 sort_top=false
 full_path=false
-use_gitignore=false
 excludes=()
 excluded_files=()
 args=()
 ignore_file_arg=""
 
 print_usage() {
-    echo "Usage: ${0##*/} [-s|--sort-top] [-p|--full-path] [-g|--gitignore] [-e|--exclude <pattern>] [-i|--ignore-file <path>] [--usage] [-h|--help] <directory> <extension1> [extension2] ... [-x|--exclude-files [file] ...]"
+    echo "Usage: ${0##*/} [-s|--sort-top] [-p|--full-path] [-e|--exclude <pattern>] [-i|--ignore-file <path>] [--usage] [-h|--help] <directory> <extension1> [extension2] ... [-x|--exclude-files [file] ...]"
     echo "Logs the content of all files in a directory that have one of the extensions, including subdirectories."
+    echo "Files matched by the project's prompt/.logignore are left out."
     echo "  -s, --sort-top:           Recursively find all files, but process them ordered by size (largest first)."
     echo "  -p, --full-path:          Print the absolute path in the header of each file block."
-    echo "  -g, --gitignore:          Also leave out files matched by the project's .gitignore files."
     echo "  -e, --exclude <pattern>:  Excludes files or directories matching this .gitignore pattern. Can be repeated."
     echo "  -i, --ignore-file <path>: Use this ignore file instead of the project's prompt/.logignore."
     echo "  --usage:                  Print this help as a Markdown code block, for use in a prompt."
@@ -35,12 +34,13 @@ parse_args() {
                 echo "Error: $1 was removed. Use the log_tree command instead." >&2
                 exit 1
                 ;;
+            -g|--gitignore)
+                # Older prompt.sh files may still use this
+                echo "Error: $1 was removed. Run 'init_prompt -r .logignore -r prompt.sh' to copy .gitignore to prompt/.logignore and update prompt.sh." >&2
+                exit 1
+                ;;
             -p|--full-path)
                 full_path=true
-                shift
-                ;;
-            -g|--gitignore)
-                use_gitignore=true
                 shift
                 ;;
             -e|--exclude)
@@ -82,3 +82,4 @@ parse_args() {
         esac
     done
 }
+

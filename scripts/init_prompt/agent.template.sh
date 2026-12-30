@@ -13,9 +13,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 
   cd ..
   printf '# Project Files\n\n'
-  log_tree -g -s .
+  log_tree -s .
 
   cd prompt
   cat agent.md
 
 ) | ${COPY:-@clipboard}
+

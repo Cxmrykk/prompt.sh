@@ -1,15 +1,14 @@
 # Command-line options and their defaults
 show_sizes=false
-use_gitignore=false
 excludes=()
 args=()
 ignore_file_arg=""
 
 print_usage() {
-    echo "Usage: ${0##*/} [-s|--size] [-g|--gitignore] [-e|--exclude <pattern>] [-i|--ignore-file <path>] [--usage] [-h|--help] <directory> [extension1] [extension2] ..."
+    echo "Usage: ${0##*/} [-s|--size] [-e|--exclude <pattern>] [-i|--ignore-file <path>] [--usage] [-h|--help] <directory> [extension1] [extension2] ..."
     echo "Prints a tree of the files in a directory, or only of those with the given extensions."
+    echo "Files matched by the project's prompt/.logignore are left out."
     echo "  -s, --size:               Show the size of each file in bytes."
-    echo "  -g, --gitignore:          Also leave out files matched by the project's .gitignore files."
     echo "  -e, --exclude <pattern>:  Excludes files or directories matching this .gitignore pattern. Can be repeated."
     echo "  -i, --ignore-file <path>: Use this ignore file instead of the project's prompt/.logignore."
     echo "  --usage:                  Print this help as a Markdown code block, for use in a prompt."
@@ -25,8 +24,9 @@ parse_args() {
                 shift
                 ;;
             -g|--gitignore)
-                use_gitignore=true
-                shift
+                # Older scripts in prompt/ may still use this
+                echo "Error: $1 was removed. Run 'init_prompt -r .logignore' to copy .gitignore to prompt/.logignore, and remove $1 from this command. For prompt/agent.sh, use 'init_prompt -r agent.sh'." >&2
+                exit 1
                 ;;
             -e|--exclude)
                 if [[ -z "$2" ]]; then
@@ -64,3 +64,4 @@ parse_args() {
         esac
     done
 }
+

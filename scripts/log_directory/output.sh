@@ -2,19 +2,13 @@
 print_file_content() {
     local file="$1"
     local display_path="$file"
+    local extension="${file##*.}"
+    local fence
 
     if [ "$full_path" = true ]; then
         display_path=$(get_full_path "$file")
     fi
-
-    local extension="${file##*.}"
-    local fence="\`\`\`"
-
-    # If the file is a markdown file, use 4 backticks as the fence
-    # to allow 3-backtick blocks inside the file to display correctly.
-    if [[ "$extension" == "md" ]]; then
-        fence="\`\`\`\`"
-    fi
+    fence=$(choose_fence < "$file")
 
     echo "\`$display_path\`:"
     echo ""

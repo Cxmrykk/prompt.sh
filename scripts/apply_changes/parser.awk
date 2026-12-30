@@ -224,9 +224,9 @@ function reset_block_state() {
     hold_line = ""
 }
 
-# MATCHING CODE FENCES
-/^[ \t]*```+/ {
-    match($0, /```+/)
+# MATCHING CODE FENCES, made of either backticks or tildes
+/^[ \t]*(```+|~~~+)/ {
+    match($0, /```+|~~~+/)
     current_fence = substr($0, RSTART, RLENGTH)
     fence_info = substr($0, RSTART + RLENGTH)
 

@@ -3,7 +3,6 @@
 # Requires ignore.sh, list_unignored_files.sh, TMP_DIR, and these variables:
 #   directory      the directory as given by the user
 #   extensions     the endings of file names to look for, or empty for all files
-#   use_gitignore  true to apply .gitignore files too
 #   excludes       extra ignore patterns
 
 # Files that were found, relative to the directory
@@ -16,9 +15,6 @@ list_candidates() {
     local pattern
     local ls_args=()
 
-    if [ "$use_gitignore" = true ]; then
-        ls_args+=(--exclude-standard)
-    fi
     if [[ -n "$ignore_file" ]]; then
         ls_args+=("--exclude-from=$ignore_file")
     fi
@@ -69,3 +65,4 @@ find_files() {
         fi
     done < "$listing"
 }
+

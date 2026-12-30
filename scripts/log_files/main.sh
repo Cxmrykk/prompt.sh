@@ -10,6 +10,8 @@
 
 # @include ../common/ends_with_newline.sh
 
+# @include ../common/fence.sh
+
 # @include lines.sh
 
 # @include output.sh

@@ -177,7 +177,7 @@ def plan_directory(directory, files):
         return [], []
 
     excluded = [f for f in files if f.extension in extensions and f.status != OK]
-    words = ["log_directory", "-g", quote_path(directory)]
+    words = ["log_directory", quote_path(directory)]
     words += sorted(extensions, key=sort_key)
     if excluded:
         words.append(f'-x "${{{ARRAY_NAME}[@]}}"')
@@ -223,3 +223,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

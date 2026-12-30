@@ -6,8 +6,8 @@
 # Ignore patterns are relative to the root, and are passed as ls-files options.
 #
 # Git does the pattern matching. The empty temporary repository makes it treat
-# every file as untracked, so the project's index has no effect, and its
-# .gitignore files are only read when --exclude-standard is given.
+# every file as untracked, so the project's index has no effect. The project's
+# .gitignore files are not read.
 list_unignored_files() {
     local root="$1"
     local dir="$2"
@@ -23,3 +23,4 @@ list_unignored_files() {
     git -C "$dir" --git-dir="$TMP_DIR/.git" --work-tree="$root" \
         ls-files -z --others "$@" > "$output" || exit 1
 }
+

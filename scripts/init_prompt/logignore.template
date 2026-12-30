@@ -1,7 +1,6 @@
-# Files that log_directory leaves out, in .gitignore syntax.
+# Files that the log commands leave out, in .gitignore syntax.
 # Patterns are relative to the project root (the parent of prompt/).
-
-/prompt/
+# If patterns disagree, the last one wins.
 
 # Dependencies and generated files
 node_modules/
@@ -18,3 +17,9 @@ pnpm-lock.yaml
 # Secrets
 .env
 .env.*
+
+# @gitignore
+# The prompt directory itself
+/prompt/
+
+# @own_patterns

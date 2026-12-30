@@ -16,7 +16,11 @@ set -e
 
 # @include templates.sh
 
+# @include logignore.sh
+
 # @include plan.sh
+
+# @include backup.sh
 
 # @include files.sh
 
@@ -27,21 +31,14 @@ main() {
     create_tmp_dir
 
     if [ "$dry_run" = true ]; then
-        print_prompt_script
+        print_dry_run
         return 0
     fi
 
-    mkdir -p prompt
-    # The ignore file comes first, because it affects the generated commands
-    create_text_file .logignore logignore_template
-    create_script prompt.sh print_prompt_script
-    create_text_file prompt.md prompt_template
-    if [ "$agent" = true ]; then
-        create_script agent.sh print_agent_script
-        create_text_file agent.md agent_template
-    fi
+    write_files
     exclude_from_git
     warn_about_old_task_file
 }
 
 main "$@"
+

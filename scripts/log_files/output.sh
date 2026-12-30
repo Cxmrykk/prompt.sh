@@ -23,17 +23,6 @@ get_language() {
     printf '%s\n' "$extension"
 }
 
-# Print the fence to use for a language
-get_fence() {
-    # SPECIAL HANDLING FOR MARKDOWN
-    # If the file is .md, use 4 backticks so 3-backtick blocks inside the file don't break the log
-    if [[ "$1" == "md" ]]; then
-        echo "\`\`\`\`"
-    else
-        echo "\`\`\`"
-    fi
-}
-
 # Function to print file content with syntax highlighting
 print_file_content() {
     local file_path="$1"
@@ -41,7 +30,7 @@ print_file_content() {
 
     display_path=$(get_display_path "$file_path")
     language=$(get_language "$file_path")
-    fence=$(get_fence "$language")
+    fence=$(choose_fence < "$file_path")
 
     echo "\`$display_path\`:"
     echo ""
@@ -72,11 +61,13 @@ print_file_lines() {
 
     display_path=$(get_display_path "$file_path")
     language=$(get_language "$file_path")
-    fence=$(get_fence "$language")
 
     echo "\`$display_path\` ($total_label):"
     echo ""
     while read -r start end; do
+        # Only the lines in this block matter, not the rest of the file
+        fence=$(print_line_range "$file_path" "$start" "$end" "$total" | choose_fence)
+
         if [ "$start" -eq "$end" ]; then
             echo "Line $start:"
         else

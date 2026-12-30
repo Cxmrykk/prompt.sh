@@ -18,16 +18,6 @@ can_scan() {
     done
 }
 
-# Only .gitignore files at or below the current directory are read
-warn_if_below_repository_root() {
-    local prefix
-
-    prefix=$(git rev-parse --show-prefix 2>/dev/null) || prefix=""
-    if [ -n "$prefix" ]; then
-        echo "Warning: This is not the top level of the Git repository. Patterns from .gitignore files in parent directories are not applied." >&2
-    fi
-}
-
 # Print the log commands that cover the current directory
 plan_commands() {
     local root ignore_file
@@ -36,15 +26,15 @@ plan_commands() {
     root=$(pwd -P)
     ignore_file="$root/prompt/.logignore"
 
-    # In a dry run the file may not exist yet
-    if [ ! -f "$ignore_file" ]; then
+    # In a dry run, the file may not exist yet or still be the old one
+    if [ ! -f "$ignore_file" ] ||
+        { [ "$dry_run" = true ] && is_reset .logignore; }; then
         ignore_file="$TMP_DIR/logignore"
-        logignore_template > "$ignore_file"
+        print_logignore > "$ignore_file"
     fi
 
-    warn_if_below_repository_root
     list_unignored_files "$root" "$root" "$listing" \
-        --exclude-standard "--exclude-from=$ignore_file" "--exclude=/prompt/"
+        "--exclude-from=$ignore_file" "--exclude=/prompt/"
 
     python3 -c "$(planner_program)" "$max_size" < "$listing"
 }
@@ -52,5 +42,6 @@ plan_commands() {
 # Print placeholder commands for when none could be generated
 example_commands() {
     echo "  # log_files README.md Makefile"
-    echo "  # log_directory -g src .js .css"
+    echo "  # log_directory src .js .css"
 }
+

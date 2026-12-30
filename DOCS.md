@@ -50,8 +50,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
   )
 
   log_files package.json README.md
-  log_directory -g src .css .js -x "${XF[@]}"
-  log_directory -g tests .js
+  log_directory src .css .js -x "${XF[@]}"
+  log_directory tests .js
 
   cd prompt
   cat prompt.md
@@ -67,8 +67,8 @@ It is a normal script, so edit it freely. Paths are relative to the project's ma
 
 ```bash
 log_files package.json
-log_directory -g src/api .js
-# log_directory -g tests .js
+log_directory src/api .js
+# log_directory tests .js
 ```
 
 **Include a large file.** Comment out its line in the array:
@@ -85,14 +85,16 @@ You can also [send only part of it](#send-part-of-a-large-file).
 **Leave out a group of files.** Use a pattern:
 
 ```bash
-log_directory -g src .js -e '*.test.js' -e 'legacy/'
+log_directory src .js -e '*.test.js' -e 'legacy/'
 ```
+
+To leave them out of every command, add the pattern to the [ignore file](#ignore-files) instead.
 
 **Start over.** Preview the result, then replace the file:
 
 ```bash
 init_prompt -n
-init_prompt -f
+init_prompt -r prompt.sh
 ```
 
 ## Let an agent choose the files
@@ -146,7 +148,7 @@ An agent that works on a clone of your repository, such as one in the cloud, doe
 Keep the file in the `XF` array, so that it isn't sent in full, and log the lines that matter:
 
 ```bash
-log_directory -g src .css .js -x "${XF[@]}"
+log_directory src .css .js -x "${XF[@]}"
 log_files -l 1-3,120-122 src/data/cities.js
 ```
 
@@ -199,7 +201,7 @@ Anything printed before `cd prompt` becomes part of the prompt.
 Add a file overview:
 
 ```bash
-log_tree -g .
+log_tree .
 ```
 
 Add your uncommitted changes:
@@ -393,7 +395,7 @@ The tool is chosen to match your system. If there are several, the first one tha
 | Wayland | `wl-copy` from `wl-clipboard`, then `xclip` or `xsel` with XWayland |
 | X11     | `xclip`, then `xsel`                                                |
 
-`apply_changes` checks this every time it runs. `init_prompt` checks it once and writes the result to the last line of `prompt/prompt.sh`, and of `prompt/agent.sh` if you use `-a`. If you change systems later, run `init_prompt -f` (or `init_prompt -a -f` for both) or edit that line yourself:
+`apply_changes` checks this every time it runs. `init_prompt` checks it once and writes the result to the last line of `prompt/prompt.sh`, and of `prompt/agent.sh` if you use `-a`. If you change systems later, run `init_prompt -r prompt.sh` (and add `-r agent.sh` if you have that file) or edit that line yourself:
 
 | Tool       | Last line                                  |
 | ---------- | ------------------------------------------ |
@@ -415,14 +417,14 @@ init_prompt [options]
 | Option                  | Action                                                                |
 | ----------------------- | --------------------------------------------------------------------- |
 | `-a`, `--agent`         | Also create the files that [let an agent choose the files](#let-an-agent-choose-the-files). |
+| `-r`, `--reset <file>`  | [Generate only this file again](#resetting-files), after making a backup. Can be repeated. |
 | `-m`, `--max-size <size>` | Set the size limit, such as `90000`, `50KB` or `2MB`. Default: 150KB. |
-| `-n`, `--dry-run`       | Print the generated `prompt.sh` without writing anything.             |
-| `-f`, `--force`         | Regenerate `prompt/prompt.sh`, discarding your edits to it. With `-a`, also `prompt/agent.sh`. |
+| `-n`, `--dry-run`       | Print the generated `prompt.sh`, or the files given with `-r`, without writing anything. |
 | `-h`, `--help`          | Show the options.                                                     |
 
 Run it from the top level of the project. It creates:
 
-- `prompt/.logignore`: the [ignore file](#ignore-files).
+- `prompt/.logignore`: the [ignore file](#ignore-files), with a copy of your `.gitignore` patterns.
 - `prompt/prompt.sh`: the script that builds and copies the prompt.
 - `prompt/prompt.md`: the response format for the model and your task.
 
@@ -431,35 +433,67 @@ With `-a`, it also creates:
 - `prompt/agent.sh`: the script that builds and copies the prompt for the agent.
 - `prompt/agent.md`: the instructions for the agent, with the target size.
 
-Existing files are kept. Only the two scripts can be replaced, using `-f`. If `.git/info/exclude` exists, `prompt` is added to it. This keeps the directory out of Git without changing `.gitignore`.
+Existing files are kept, unless you reset them. If `.git/info/exclude` exists, `prompt` is added to it. This keeps the directory out of Git without changing `.gitignore`.
+
+### Resetting files
+
+Use `-r` to generate files again:
+
+```bash
+# Copy the current .gitignore patterns
+init_prompt -r .logignore
+
+# Two files at once
+init_prompt -r .logignore -r prompt.sh
+```
+
+| Name                                | Resets                                                  |
+| ----------------------------------- | ------------------------------------------------------- |
+| `.logignore`                        | The ignore file. [Your own patterns](#your-own-patterns) are kept. |
+| `prompt.sh`, `prompt.md`            | That file.                                              |
+| `agent.sh`, `agent.md`              | That file.                                              |
+| `agent`                             | Both agent files.                                       |
+| `all`                               | All of the above, but the agent files only if you have them. |
+
+- Other files are left alone.
+- A file that changes is backed up first, such as to `prompt/prompt.261230-1415.md` or `prompt/.logignore.261230-1415`. Delete backups whenever you like.
+- Resetting `prompt.md` removes your task, and resetting `agent.md` restores the default target size. You can find the old text in the backup.
+- `.logignore` always goes first, so a new `prompt.sh` is based on the new patterns.
+- A file that doesn't exist yet is created.
 
 ### What the generated commands include
 
-- Files matched by `.gitignore` or `prompt/.logignore` are left out.
+- Files matched by `prompt/.logignore` are left out.
 - Empty files and symlinks are left out.
 - Files over the size limit are listed in the `XF` array.
 - Binary files are listed there too if they share an extension with text files. Otherwise they are left out.
 - Files in the project root or without an extension get `log_files` commands. Oversized ones are commented out.
 
-Files and sizes are only checked when the commands are generated. Use `-f` again after larger changes to the project.
+Files and sizes are only checked when the commands are generated. Use `-r prompt.sh` after larger changes to the project.
 
 ### Updating an older `prompt/` folder
 
-In older versions, `prompt/prompt.md` was called `prompt/task.md`, and the scripts didn't support `COPY`. Rename the file and regenerate the scripts. This discards your edits to `prompt/prompt.sh`:
+In older versions, the log commands had a `-g` option that applied `.gitignore`. It was replaced by the copy in `prompt/.logignore`, so reset both files:
+
+```bash
+init_prompt -r .logignore -r prompt.sh
+```
+
+This replaces your edits to them. If you had added patterns to `.logignore`, copy them from the backup to the [end of the new file](#your-own-patterns).
+
+If you have the agent files, reset those too:
+
+```bash
+init_prompt -r agent
+```
+
+If you still have a `prompt/task.md`, which is what `prompt/prompt.md` used to be called, rename it before you reset anything:
 
 ```bash
 mv prompt/task.md prompt/prompt.md
-init_prompt -f
 ```
 
-If you used `init_prompt -a` before, replace the instructions for the agent too:
-
-```bash
-rm prompt/agent.md
-init_prompt -a -f
-```
-
-If your `prompt.md` doesn't mention `SEARCH` and `REPLACE`, it can't ask for [edits](#edits) yet. Move it out of the way, run `init_prompt` to create a new one, and copy your task over.
+If your `prompt.md` doesn't mention `SEARCH` and `REPLACE`, it can't ask for [edits](#edits) yet. Run `init_prompt -r prompt.md` and copy your task over from the backup.
 
 ## `log_directory`
 
@@ -471,7 +505,6 @@ log_directory [options] <directory> <extension> [extension ...] [-x [file ...]]
 | ---------------------------- | ------------------------------------------------------------- |
 | `-s`, `--sort-top`           | Print the largest files first.                                |
 | `-p`, `--full-path`          | Show absolute paths above the files.                          |
-| `-g`, `--gitignore`          | Also apply `.gitignore` files and your global Git ignore file. |
 | `-e`, `--exclude <pattern>`  | Leave out a `.gitignore` pattern. Can be repeated.            |
 | `-i`, `--ignore-file <path>` | Use this file instead of `prompt/.logignore`.                 |
 | `--usage`                    | Show the options as a Markdown code block, for use in a prompt. |
@@ -479,10 +512,12 @@ log_directory [options] <directory> <extension> [extension ...] [-x [file ...]]
 | `-x`, `--exclude-files`      | Leave out the exact files that follow. Must come last.        |
 
 - Subdirectories are always included.
+- Files matched by the [ignore file](#ignore-files) are left out.
 - An extension is simply the end of a file name, so `.test.js` and `Dockerfile` work too.
 - Extensions may contain wildcards. Quote them, as in `'.[jt]s'`.
 - Paths after `-x` are relative to the current directory. Files that don't exist are ignored.
 - Nested repositories and submodules are skipped with a note. Log them separately.
+- Files that contain code blocks get a different [code fence](#code-fences).
 
 ## `log_files`
 
@@ -515,6 +550,18 @@ The list for `-l` has one or more of these forms, separated by commas:
 - Ranges stop at the end of the file. If none of the lines exist, you get a warning and no output.
 - The labels show the lines that were actually printed.
 
+### Code fences
+
+`log_files` and `log_directory` choose the fence around each block by looking at its contents, so that code blocks inside a file don't end the outer one:
+
+| The contents have                       | Fence                                      |
+| --------------------------------------- | ------------------------------------------ |
+| No three backticks in a row             | Three backticks                            |
+| Three backticks in a row                | Three tildes (`~~~`)                       |
+| Both that and three or more tildes in a row | One tilde more than the longest run of them |
+
+With `-l`, this is decided for each range separately.
+
 ## `log_tree`
 
 ```text
@@ -524,7 +571,6 @@ log_tree [options] <directory> [extension ...]
 | Option                       | Action                                                        |
 | ---------------------------- | ------------------------------------------------------------- |
 | `-s`, `--size`               | Show the size of each file in bytes.                          |
-| `-g`, `--gitignore`          | Also apply `.gitignore` files and your global Git ignore file. |
 | `-e`, `--exclude <pattern>`  | Leave out a `.gitignore` pattern. Can be repeated.            |
 | `-i`, `--ignore-file <path>` | Use this file instead of `prompt/.logignore`.                 |
 | `--usage`                    | Show the options as a Markdown code block, for use in a prompt. |
@@ -561,7 +607,7 @@ Some details to know:
 - Paths can't contain spaces.
 - Names without an extension need a directory, as in `bin/deploy`, unless they are common ones like `Makefile`.
 - Blocks with only a path and no content are skipped with a note.
-- A block ends at a fence with exactly as many backticks as the one that opened it. A file that contains code blocks itself, such as Markdown, needs a longer outer fence.
+- A fence is made of three or more backticks or tildes. A block ends at a fence with the same character, and exactly as many of them, as the one that opened it. A file that contains code blocks itself, such as Markdown, needs an outer fence that is longer or uses the other character.
 - Missing directories are created. New files are not executable, so scripts may need `chmod +x`.
 
 ### Edits
@@ -648,35 +694,55 @@ node_modules/
 !package.json
 ```
 
-By default, it covers `prompt/`, common dependencies, build output, lock files and `.env` files.
+### What it contains
+
+`init_prompt` puts these patterns in the file, in this order:
+
+1. Common dependencies, build output, lock files and `.env` files.
+2. A copy of your `.gitignore`.
+3. A copy of the `.gitignore` files in subdirectories. Their patterns are rewritten to work from the project root, so `/out` in `web/.gitignore` becomes `/web/out`.
+4. The `prompt/` directory.
+5. [Your own patterns](#your-own-patterns).
+
+The log commands never read `.gitignore` themselves. After you change it, copy it again:
+
+```bash
+init_prompt -r .logignore
+```
+
+These are not copied:
+
+- Your global Git ignore file and `.git/info/exclude`.
+- `.gitignore` files above the directory containing `prompt/`.
+- `.gitignore` files in nested repositories and submodules. Run `init_prompt` inside those to give them their own ignore file.
+- `.gitignore` files in subdirectories, if Git is not installed.
+
+### Your own patterns
+
+Add these to the end of the file, below the line that says "Your own patterns". Everything below that line is kept when you reset the file, while changes above it are lost.
+
+Use `!` to bring back something that a pattern above it leaves out:
+
+```gitignore
+docs/drafts/
+!package-lock.json
+```
 
 ### Where patterns apply
 
 - The file is found by searching upward from the given directory.
 - Patterns are relative to the directory containing `prompt/`.
-- Inside a nested repository, patterns are relative to that repository instead.
-
-### Using `.gitignore` too
-
-Generated commands use `-g`, which also applies your `.gitignore` files. Without `-g`, repeat any patterns you need in `prompt/.logignore`, especially for secrets.
-
-`.gitignore` files above the directory containing `prompt/` are not read.
+- Inside a nested repository without its own `prompt/`, patterns are relative to that repository instead.
 
 ### Which pattern wins
 
-If patterns disagree, the first match in this order decides:
-
-1. `-e` patterns
-2. `.gitignore` files, with `-g`
-3. `prompt/.logignore`, or the file given with `-i`
-
-So a file that `.gitignore` re-includes with `!` is logged even if `prompt/.logignore` matches it. You can also use `-e` to bring files back for one command:
+If patterns in the file disagree, the last match decides. Patterns given with `-e` go before the whole file, so you can use them to bring files back for one command:
 
 ```bash
-log_directory -g src .js -e '!*.min.js'
+log_directory src .js -e '!*.min.js'
 ```
 
-As in Git, this can't bring back a file whose whole directory is ignored.
+As in Git, a pattern can't bring back a file whose whole directory is ignored.
 
 Files given with `-x` are always left out.
 
@@ -692,6 +758,11 @@ To change what `init_prompt` creates in every new project, edit these files in a
 | `scripts/init_prompt/agent.template.sh`  | `prompt/agent.sh`   |
 | `scripts/init_prompt/agent.template`     | `prompt/agent.md`   |
 
-In `prompt.template.sh`, keep the `# @commands` line, because the generated commands go there. In both scripts, `@clipboard` is replaced by the copy command for your system. Put your own command there to always use that instead.
+Some lines are placeholders, so keep those:
 
-Then run `make install`. Existing projects are not changed.
+- `# @commands` in `prompt.template.sh` is replaced by the generated commands.
+- `@clipboard` in both scripts is replaced by the copy command for your system. Put your own command there to always use that instead.
+- `# @gitignore` in `logignore.template` is replaced by the patterns from your `.gitignore` files.
+- `# @own_patterns` in `logignore.template` is replaced by the line that marks your own patterns, and any patterns below it.
+
+Then run `make install`. Existing projects are not changed, unless you [reset their files](#resetting-files).

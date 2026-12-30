@@ -16,6 +16,8 @@
 
 # @include ../common/find_files.sh
 
+# @include ../common/fence.sh
+
 # @include excluded_files.sh
 
 # @include find.sh

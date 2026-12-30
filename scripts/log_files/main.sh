@@ -4,6 +4,8 @@
 
 # @include args.sh
 
+# @include ../common/usage_block.sh
+
 # @include ../common/get_full_path.sh
 
 # @include ../common/ends_with_newline.sh

@@ -1,4 +1,10 @@
-# Absolute path of the directory being logged
+# Find the ignore file that applies to a directory.
+#
+# Requires get_full_path, and these variables:
+#   directory        the directory as given by the user
+#   ignore_file_arg  the file given with --ignore-file, or empty
+
+# Absolute path of the given directory
 target_dir=""
 
 # Directory that ignore patterns are relative to

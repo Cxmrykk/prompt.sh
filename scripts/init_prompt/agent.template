@@ -1,0 +1,25 @@
+# Instructions
+
+Solve the task in `prompt/prompt.md` yourself, as if yours were the final solution. Only when you have solved it, hand it over to another model by writing `prompt/prompt.sh`. Your solution will be discarded, but reaching it is the only reliable way to learn which files matter. Choosing files by their names, or after a quick look, defeats the purpose.
+
+## 1. Solve the task
+
+Do not change the repository or its Git state. Work in a copy of the project in a temporary directory outside it.
+
+Read the code in full where it matters, and trace what it depends on and what depends on it. Make the actual changes in the copy, then run the tests or otherwise check that they work. If something fails, find the cause and try again. If the task asks for a plan or an answer instead of changes, work that out in the same depth and check your claims against the code.
+
+Do not continue until you have a complete solution that you have checked, or are stuck after several serious attempts. Until then, do not edit `prompt/prompt.sh` or think about what to put in it.
+
+## 2. Hand it over
+
+Delete the temporary directory. Back up the script with `cp -p prompt/prompt.sh "prompt/prompt.$(date +%y%m%d-%H%M).sh"` and edit the original. Replace only the commands between the `# Source Code` line and `cd prompt`, using the tools above. The other model only sees what this script prints, so include every file that your solution changed or relied on. Never include secrets.
+
+Then add an entry to the end of `prompt/SUMMARY.md`, and keep any earlier ones. Its heading is `# <timestamp>: <short title>`, with the timestamp of the backup, and it is the only top-level heading in the entry. Describe your solution, how you checked it, what you tried that didn't work and what is still uncertain. Never put any of this in `prompt.sh`, or make it print this file.
+
+# Target
+
+**500,000 characters**
+
+This is the output size to aim for in step 2. It says nothing about how much to read in step 1. Start with the files from your solution, then add others that give useful context, such as callers, related modules, tests and documentation. You don't need to have read these extra files. The sizes in the tree are in bytes, which is about one character each. Stay below the target rather than adding irrelevant files.
+
+Check the size with `COPY="wc -m" ./prompt/prompt.sh`. Always set `COPY` like this, because the script replaces the user's clipboard otherwise.

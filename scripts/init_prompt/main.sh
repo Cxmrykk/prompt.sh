@@ -14,6 +14,8 @@ set -e
 
 # @include copy_command.sh
 
+# @include templates.sh
+
 # @include plan.sh
 
 # @include files.sh
@@ -31,10 +33,15 @@ main() {
 
     mkdir -p prompt
     # The ignore file comes first, because it affects the generated commands
-    create_logignore_file
-    create_prompt_script
-    create_task_file
+    create_text_file .logignore logignore_template
+    create_script prompt.sh print_prompt_script
+    create_text_file prompt.md prompt_template
+    if [ "$agent" = true ]; then
+        create_script agent.sh print_agent_script
+        create_text_file agent.md agent_template
+    fi
     exclude_from_git
+    warn_about_old_task_file
 }
 
 main "$@"

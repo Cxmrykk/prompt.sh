@@ -5,8 +5,10 @@ New here? Start with the [README](README.md). This page has more examples, follo
 **Examples**
 
 - [Choose what to send](#choose-what-to-send)
+- [Let an agent choose the files](#let-an-agent-choose-the-files)
 - [Send part of a large file](#send-part-of-a-large-file)
 - [Add more to the prompt](#add-more-to-the-prompt)
+- [Check the prompt](#check-the-prompt)
 - [Print files without a prompt](#print-files-without-a-prompt)
 - [Apply a reply](#apply-a-reply)
 - [Go through cleanup commands](#go-through-cleanup-commands)
@@ -19,6 +21,7 @@ New here? Start with the [README](README.md). This page has more examples, follo
 - [`init_prompt`](#init_prompt)
 - [`log_directory`](#log_directory)
 - [`log_files`](#log_files)
+- [`log_tree`](#log_tree)
 - [`apply_changes`](#apply_changes)
 - [Ignore files](#ignore-files)
 - [Default templates](#default-templates)
@@ -51,9 +54,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
   log_directory -g tests .js
 
   cd prompt
-  cat task.md
+  cat prompt.md
 
-) | wl-copy
+) | ${COPY:-wl-copy}
 ```
 
 The last line depends on your system. See [Clipboard tools](#clipboard-tools).
@@ -92,6 +95,52 @@ init_prompt -n
 init_prompt -f
 ```
 
+## Let an agent choose the files
+
+In a large project, a coding agent can find out what a task needs and write `prompt/prompt.sh` for you. A larger model in a chat then solves the task.
+
+Set this up once:
+
+```bash
+init_prompt -a
+```
+
+It also works if you already have a `prompt/` folder, and leaves your existing files alone. If that folder is from an older version, [update it](#updating-an-older-prompt-folder) first.
+
+Then, for each task:
+
+1. Describe the task in `prompt/prompt.md`, as usual.
+2. Run `./prompt/agent.sh`. This copies a prompt for the agent.
+3. Paste it into an agent that runs on your computer, in the project's main folder.
+4. When the agent is done, review `prompt/prompt.sh` and run it.
+
+The agent gets the options of the `log_` commands, a tree of your project without ignored files, and the instructions in `prompt/agent.md`. It reads the task from `prompt/prompt.md` itself.
+
+It works on the task to see which code matters, and then changes two things:
+
+- `prompt/prompt.sh` prints the files it chose. The previous version is kept as a backup, such as `prompt/prompt.261230-1415.sh`.
+- `prompt/SUMMARY.md` gets a new entry that says what was included and found. This file is for you, and is not part of the prompt.
+
+Each entry in the summary starts with a top-level heading:
+
+```md
+# 261230-1415: Fix date parsing
+```
+
+The timestamp is that of the backup made at the same time, which is the script that was replaced. You can still run a backup, but it prints your current `prompt.md`. Delete old backups whenever you like.
+
+**Change the size of the prompt.** The agent aims for 500,000 characters, which is very roughly 125,000 to 165,000 tokens. To change this, edit the number at the end of `prompt/agent.md`:
+
+```md
+# Target
+
+**500,000 characters**
+```
+
+The agent is told not to change anything else in your project, but nothing enforces that. Use the permission settings of your agent if you need to be sure.
+
+An agent that works on a clone of your repository, such as one in the cloud, doesn't have the `prompt/` folder, because it is kept out of Git.
+
 ## Send part of a large file
 
 Keep the file in the `XF` array, so that it isn't sent in full, and log the lines that matter:
@@ -129,7 +178,7 @@ To find the right lines, search the file with line numbers:
 grep -n 'Lisbon' src/data/cities.js
 ```
 
-The model can't return a file that it has only seen in part, so the generated `prompt/task.md` asks for [edits](#edits) instead:
+The model can't return a file that it has only seen in part, so the generated `prompt/prompt.md` asks for [edits](#edits) instead:
 
 ~~~md
 `src/data/cities.js`:
@@ -143,16 +192,14 @@ The model can't return a file that it has only seen in part, so the generated `p
 ```
 ~~~
 
-If your `prompt/task.md` is from an older version, it doesn't mention edits yet. Move it out of the way, run `init_prompt` to create a new one, and copy your task over.
-
 ## Add more to the prompt
 
 Anything printed before `cd prompt` becomes part of the prompt.
 
-Add a file overview by using `-t` on a directory:
+Add a file overview:
 
 ```bash
-log_directory -t -g src .css .js
+log_tree -g .
 ```
 
 Add your uncommitted changes:
@@ -163,16 +210,23 @@ git diff
 printf '```\n\n'
 ```
 
-Check the size of the copied prompt in bytes. This uses the paste command for Wayland, so use `pbpaste` on macOS:
+## Check the prompt
+
+Set `COPY` to send the prompt to another command, which leaves your clipboard alone:
 
 ```bash
-./prompt/prompt.sh
-wl-paste | wc -c
+# Count the characters
+COPY="wc -m" ./prompt/prompt.sh
+
+# Read it
+COPY=less ./prompt/prompt.sh
 ```
+
+This works for `prompt/agent.sh` too.
 
 ## Print files without a prompt
 
-`log_files` and `log_directory` print to the terminal and change nothing, so they are safe to try.
+The `log_` commands print to the terminal and change nothing, so they are safe to try.
 
 ```bash
 # Two files
@@ -187,20 +241,11 @@ log_directory src .js .css
 # Largest files first
 log_directory -s src .js
 
+# Only the names and sizes of the files
+log_tree -s src
+
 # Straight to the clipboard (pbcopy on macOS)
 log_directory src .js | wl-copy
-```
-
-With `-t`, the output starts with a tree of the matching files:
-
-```text
-scripts/log_files
-├── args.sh
-├── lines.sh
-├── main.sh
-└── output.sh
-
-0 directories, 4 files
 ```
 
 ## Apply a reply
@@ -287,7 +332,7 @@ curl -fsSL https://raw.githubusercontent.com/Cxmrykk/prompt.sh/HEAD/install.sh |
 To uninstall, delete the scripts. If the installer changed your shell profile, remove the lines below "Added by the prompt.sh installer" too.
 
 ```bash
-rm ~/.local/bin/{init_prompt,apply_changes,log_files,log_directory}
+rm ~/.local/bin/{init_prompt,apply_changes,log_files,log_directory,log_tree}
 ```
 
 ### From a copy of the repository
@@ -325,8 +370,10 @@ You need Linux or macOS. All scripts use the first `bash` on your `PATH`, which 
 | ------------------ | --------------------------------------------------------------- |
 | `init_prompt`      | Git and Python 3. Without them, it writes placeholder commands. |
 | `prompt/prompt.sh` | A [clipboard tool](#clipboard-tools)                            |
+| `prompt/agent.sh`  | A [clipboard tool](#clipboard-tools), Git and Python 3          |
 | `apply_changes`    | A [clipboard tool](#clipboard-tools)                            |
-| `log_directory`    | Git. Also Python 3 for `--tree`.                                |
+| `log_directory`    | Git                                                             |
+| `log_tree`         | Git and Python 3                                                |
 
 On macOS, Git and Python 3 are part of Apple's Command Line Tools:
 
@@ -346,14 +393,16 @@ The tool is chosen to match your system. If there are several, the first one tha
 | Wayland | `wl-copy` from `wl-clipboard`, then `xclip` or `xsel` with XWayland |
 | X11     | `xclip`, then `xsel`                                                |
 
-`apply_changes` checks this every time it runs. `init_prompt` checks it once and writes the result to the last line of `prompt/prompt.sh`. If you change systems later, run `init_prompt -f` or edit that line yourself:
+`apply_changes` checks this every time it runs. `init_prompt` checks it once and writes the result to the last line of `prompt/prompt.sh`, and of `prompt/agent.sh` if you use `-a`. If you change systems later, run `init_prompt -f` (or `init_prompt -a -f` for both) or edit that line yourself:
 
-| Tool       | Last line                          |
-| ---------- | ---------------------------------- |
-| `wl-copy`  | `) \| wl-copy`                     |
-| `xclip`    | `) \| xclip -selection clipboard`  |
-| `xsel`     | `) \| xsel --clipboard --input`    |
-| `pbcopy`   | `) \| pbcopy`                      |
+| Tool       | Last line                                  |
+| ---------- | ------------------------------------------ |
+| `wl-copy`  | `) \| ${COPY:-wl-copy}`                    |
+| `xclip`    | `) \| ${COPY:-xclip -selection clipboard}` |
+| `xsel`     | `) \| ${COPY:-xsel --clipboard --input}`   |
+| `pbcopy`   | `) \| ${COPY:-pbcopy}`                     |
+
+The `COPY` variable replaces the tool for a single run. See [Check the prompt](#check-the-prompt).
 
 To always use another tool in new projects, change the [default template](#default-templates).
 
@@ -365,18 +414,24 @@ init_prompt [options]
 
 | Option                  | Action                                                                |
 | ----------------------- | --------------------------------------------------------------------- |
+| `-a`, `--agent`         | Also create the files that [let an agent choose the files](#let-an-agent-choose-the-files). |
 | `-m`, `--max-size <size>` | Set the size limit, such as `90000`, `50KB` or `2MB`. Default: 150KB. |
 | `-n`, `--dry-run`       | Print the generated `prompt.sh` without writing anything.             |
-| `-f`, `--force`         | Regenerate `prompt/prompt.sh`, discarding your edits to it.           |
+| `-f`, `--force`         | Regenerate `prompt/prompt.sh`, discarding your edits to it. With `-a`, also `prompt/agent.sh`. |
 | `-h`, `--help`          | Show the options.                                                     |
 
 Run it from the top level of the project. It creates:
 
 - `prompt/.logignore`: the [ignore file](#ignore-files).
 - `prompt/prompt.sh`: the script that builds and copies the prompt.
-- `prompt/task.md`: the response format for the model and your task.
+- `prompt/prompt.md`: the response format for the model and your task.
 
-Existing files are kept. Only `prompt/prompt.sh` can be replaced, using `-f`. If `.git/info/exclude` exists, `prompt` is added to it. This keeps the directory out of Git without changing `.gitignore`.
+With `-a`, it also creates:
+
+- `prompt/agent.sh`: the script that builds and copies the prompt for the agent.
+- `prompt/agent.md`: the instructions for the agent, with the target size.
+
+Existing files are kept. Only the two scripts can be replaced, using `-f`. If `.git/info/exclude` exists, `prompt` is added to it. This keeps the directory out of Git without changing `.gitignore`.
 
 ### What the generated commands include
 
@@ -388,6 +443,24 @@ Existing files are kept. Only `prompt/prompt.sh` can be replaced, using `-f`. If
 
 Files and sizes are only checked when the commands are generated. Use `-f` again after larger changes to the project.
 
+### Updating an older `prompt/` folder
+
+In older versions, `prompt/prompt.md` was called `prompt/task.md`, and the scripts didn't support `COPY`. Rename the file and regenerate the scripts. This discards your edits to `prompt/prompt.sh`:
+
+```bash
+mv prompt/task.md prompt/prompt.md
+init_prompt -f
+```
+
+If you used `init_prompt -a` before, replace the instructions for the agent too:
+
+```bash
+rm prompt/agent.md
+init_prompt -a -f
+```
+
+If your `prompt.md` doesn't mention `SEARCH` and `REPLACE`, it can't ask for [edits](#edits) yet. Move it out of the way, run `init_prompt` to create a new one, and copy your task over.
+
 ## `log_directory`
 
 ```text
@@ -397,14 +470,13 @@ log_directory [options] <directory> <extension> [extension ...] [-x [file ...]]
 | Option                       | Action                                                        |
 | ---------------------------- | ------------------------------------------------------------- |
 | `-s`, `--sort-top`           | Print the largest files first.                                |
-| `-t`, `--tree`               | Start with a tree of the matching files.                      |
 | `-p`, `--full-path`          | Show absolute paths above the files.                          |
 | `-g`, `--gitignore`          | Also apply `.gitignore` files and your global Git ignore file. |
 | `-e`, `--exclude <pattern>`  | Leave out a `.gitignore` pattern. Can be repeated.            |
 | `-i`, `--ignore-file <path>` | Use this file instead of `prompt/.logignore`.                 |
+| `--usage`                    | Show the options as a Markdown code block, for use in a prompt. |
+| `-h`, `--help`               | Show the options.                                             |
 | `-x`, `--exclude-files`      | Leave out the exact files that follow. Must come last.        |
-
-Run it without arguments to see the options.
 
 - Subdirectories are always included.
 - An extension is simply the end of a file name, so `.test.js` and `Dockerfile` work too.
@@ -422,6 +494,8 @@ log_files [options] <file> [file ...]
 | --------------------- | ------------------------------------------------------- |
 | `-p`, `--full-path`   | Show absolute paths above the files.                    |
 | `-l`, `--lines <list>` | Print only these lines. Allows one file only.          |
+| `--usage`             | Show the options as a Markdown code block, for use in a prompt. |
+| `-h`, `--help`        | Show the options.                                       |
 | `--`                  | Treat everything after this as a file name.             |
 
 It ignores nothing, so a file you name is always printed. Missing or unreadable files are skipped with a warning.
@@ -440,6 +514,32 @@ The list for `-l` has one or more of these forms, separated by commas:
 - Lines are always printed in the order of the file. Ranges that overlap or touch are joined.
 - Ranges stop at the end of the file. If none of the lines exist, you get a warning and no output.
 - The labels show the lines that were actually printed.
+
+## `log_tree`
+
+```text
+log_tree [options] <directory> [extension ...]
+```
+
+| Option                       | Action                                                        |
+| ---------------------------- | ------------------------------------------------------------- |
+| `-s`, `--size`               | Show the size of each file in bytes.                          |
+| `-g`, `--gitignore`          | Also apply `.gitignore` files and your global Git ignore file. |
+| `-e`, `--exclude <pattern>`  | Leave out a `.gitignore` pattern. Can be repeated.            |
+| `-i`, `--ignore-file <path>` | Use this file instead of `prompt/.logignore`.                 |
+| `--usage`                    | Show the options as a Markdown code block, for use in a prompt. |
+| `-h`, `--help`               | Show the options.                                             |
+
+It finds files in the same way as `log_directory`, but without an extension it lists all of them, including binary files. The output of `log_tree -s src` looks like this, inside a code block:
+
+```text
+src
+├── api
+│   └── client.js (2,310)
+└── app.js (1,204)
+
+1 directory, 2 files, 3,514 bytes
+```
 
 ## `apply_changes`
 
@@ -518,7 +618,7 @@ A model may repeat parts of a file that you sent with `log_files -l`. To keep th
 
 ### How cleanup commands are found
 
-The generated `prompt/task.md` asks the model to end with a "Cleanup" section if there are commands to run.
+The generated `prompt/prompt.md` asks the model to end with a "Cleanup" section if there are commands to run.
 
 - Commands are `bash`, `sh`, `shell` or `zsh` code blocks without a path.
 - They must come after the last file, including files with edits, or be under a "Cleanup" heading.
@@ -534,7 +634,7 @@ The generated `prompt/task.md` asks the model to end with a "Cleanup" section if
 
 ## Ignore files
 
-`log_directory` leaves out anything matched by `prompt/.logignore`. Git does the matching, so the syntax is exactly that of `.gitignore`:
+`log_directory` and `log_tree` leave out anything matched by `prompt/.logignore`. Git does the matching, so the syntax is exactly that of `.gitignore`:
 
 ```gitignore
 # A directory anywhere in the project
@@ -552,7 +652,7 @@ By default, it covers `prompt/`, common dependencies, build output, lock files a
 
 ### Where patterns apply
 
-- The file is found by searching upward from the logged directory.
+- The file is found by searching upward from the given directory.
 - Patterns are relative to the directory containing `prompt/`.
 - Inside a nested repository, patterns are relative to that repository instead.
 
@@ -587,9 +687,11 @@ To change what `init_prompt` creates in every new project, edit these files in a
 | Template                                 | Becomes             |
 | ---------------------------------------- | ------------------- |
 | `scripts/init_prompt/prompt.template.sh` | `prompt/prompt.sh`  |
-| `scripts/init_prompt/task.template`      | `prompt/task.md`    |
+| `scripts/init_prompt/prompt.template`    | `prompt/prompt.md`  |
 | `scripts/init_prompt/logignore.template` | `prompt/.logignore` |
+| `scripts/init_prompt/agent.template.sh`  | `prompt/agent.sh`   |
+| `scripts/init_prompt/agent.template`     | `prompt/agent.md`   |
 
-In `prompt.template.sh`, keep the `# @commands` line, because the generated commands go there. `@clipboard` is replaced by the copy command for your system. Put your own command there to always use that instead.
+In `prompt.template.sh`, keep the `# @commands` line, because the generated commands go there. In both scripts, `@clipboard` is replaced by the copy command for your system. Put your own command there to always use that instead.
 
 Then run `make install`. Existing projects are not changed.

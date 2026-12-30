@@ -12,7 +12,7 @@
   <text x="20" y="60"><tspan class="dim">~/my-project $ </tspan><tspan class="input">init_prompt</tspan></text>
   <text x="20" y="80">Created: prompt/.logignore</text>
   <text x="20" y="100">Created: prompt/prompt.sh</text>
-  <text x="20" y="120">Created: prompt/task.md</text>
+  <text x="20" y="120">Created: prompt/prompt.md</text>
   <text x="20" y="140">Updated: .git/info/exclude</text>
   <text x="20" y="160"><tspan class="dim">~/my-project $ </tspan></text>
 </svg>

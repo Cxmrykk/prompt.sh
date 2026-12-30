@@ -4,17 +4,19 @@
 
 # @include args.sh
 
+# @include ../common/usage_block.sh
+
 # @include ../common/tmp_dir.sh
 
 # @include ../common/get_full_path.sh
 
 # @include ../common/list_unignored_files.sh
 
-# @include ignore.sh
+# @include ../common/ignore.sh
+
+# @include ../common/find_files.sh
 
 # @include excluded_files.sh
-
-# @include python_helper.sh
 
 # @include find.sh
 
@@ -38,15 +40,8 @@ main() {
     find_ignore_file
     resolve_excluded_files
     create_tmp_dir
-    create_python_helper
     collect_files
 
-    # 1. Output visual tree representation if requested
-    if [ "$show_tree" = true ] && [ ${#files[@]} -gt 0 ]; then
-        print_tree_view
-    fi
-
-    # 2. Output file contents
     for file in "${files[@]}"; do
         print_file_content "$file"
     done

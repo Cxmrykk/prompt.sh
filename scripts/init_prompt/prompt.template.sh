@@ -11,6 +11,6 @@ cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
   # @commands
 
   cd prompt
-  cat task.md
+  cat prompt.md
 
-) | @clipboard
+) | ${COPY:-@clipboard}

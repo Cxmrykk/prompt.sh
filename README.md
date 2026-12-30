@@ -38,7 +38,7 @@ You now have a `prompt/` folder:
 
 | File         | What it does                                     |
 | ------------ | ------------------------------------------------ |
-| `task.md`    | Says what you want. Edit this for each task.     |
+| `prompt.md`  | Says what you want. Edit this for each task.     |
 | `prompt.sh`  | Picks which files to send, then copies it all.   |
 | `.logignore` | Lists files to leave out.                        |
 
@@ -46,7 +46,7 @@ In a Git project, this folder is kept out of your commits.
 
 ### 2. Describe your task
 
-Open `prompt/task.md` and replace the placeholder at the end. Keep the "Response Format" part above it.
+Open `prompt/prompt.md` and replace the placeholder at the end. Keep the "Response Format" part above it.
 
 ```md
 # Task
@@ -69,6 +69,10 @@ Not necessarily. The LLM usually infers the output format from the code block st
 ```
 
 It prints nothing when it works. Your code and task are now on the clipboard, so paste them into your AI chat.
+
+> Is your project too large to send all of it?
+
+A coding agent can pick the files for each task. See [Let an agent choose the files](DOCS.md#let-an-agent-choose-the-files).
 
 ### 4. Apply the reply
 
@@ -98,13 +102,14 @@ That's it. For your next task, go back to step 2.
 | `apply_changes` | Saves the files and edits from a copied reply.          |
 | `log_files`     | Prints the files you name, or some lines of one, as Markdown. |
 | `log_directory` | Prints the files in a folder as Markdown.               |
+| `log_tree`      | Prints a tree of the files in a folder.                 |
 
-`prompt.sh` uses the last two to build your prompt. For files that are too large to send, see [Send part of a large file](DOCS.md#send-part-of-a-large-file).
+`prompt.sh` uses the `log_` commands to build your prompt. For files that are too large to send, see [Send part of a large file](DOCS.md#send-part-of-a-large-file).
 
 ## Uninstall
 
 ```bash
-rm ~/.local/bin/{init_prompt,apply_changes,log_files,log_directory}
+rm ~/.local/bin/{init_prompt,apply_changes,log_files,log_directory,log_tree}
 ```
 
 ## More

@@ -1,6 +1,5 @@
 # Command-line options and their defaults
 sort_top=false
-show_tree=false
 full_path=false
 use_gitignore=false
 excludes=()
@@ -9,13 +8,15 @@ args=()
 ignore_file_arg=""
 
 print_usage() {
-    echo "Usage: $0 [-s|--sort-top] [-t|--tree] [-p|--full-path] [-g|--gitignore] [-e|--exclude <pattern>] [-i|--ignore-file <path>] <directory> <extension1> [extension2] ... [-x|--exclude-files [file] ...]"
+    echo "Usage: ${0##*/} [-s|--sort-top] [-p|--full-path] [-g|--gitignore] [-e|--exclude <pattern>] [-i|--ignore-file <path>] [--usage] [-h|--help] <directory> <extension1> [extension2] ... [-x|--exclude-files [file] ...]"
+    echo "Logs the content of all files in a directory that have one of the extensions, including subdirectories."
     echo "  -s, --sort-top:           Recursively find all files, but process them ordered by size (largest first)."
-    echo "  -t, --tree:               Include a visual tree of the filtered files at the start of the output."
     echo "  -p, --full-path:          Print the absolute path in the header of each file block."
     echo "  -g, --gitignore:          Also leave out files matched by the project's .gitignore files."
     echo "  -e, --exclude <pattern>:  Excludes files or directories matching this .gitignore pattern. Can be repeated."
     echo "  -i, --ignore-file <path>: Use this ignore file instead of the project's prompt/.logignore."
+    echo "  --usage:                  Print this help as a Markdown code block, for use in a prompt."
+    echo "  -h, --help:               Show this help."
     echo "  -x, --exclude-files:      Excludes the files given in all remaining arguments. Must come last."
     echo "                            These are exact paths relative to the current directory, not patterns."
 }
@@ -30,8 +31,9 @@ parse_args() {
                 shift
                 ;;
             -t|--tree)
-                show_tree=true
-                shift
+                # Older prompt.sh files may still use this
+                echo "Error: $1 was removed. Use the log_tree command instead." >&2
+                exit 1
                 ;;
             -p|--full-path)
                 full_path=true
@@ -58,6 +60,14 @@ parse_args() {
                     echo "Error: $1 requires a file path argument." >&2
                     exit 1
                 fi
+                ;;
+            --usage)
+                print_usage_block
+                exit 0
+                ;;
+            -h|--help)
+                print_usage
+                exit 0
                 ;;
             -x|--exclude-files)
                 # Takes everything that is left, which may be nothing

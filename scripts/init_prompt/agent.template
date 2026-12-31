@@ -1,22 +1,91 @@
-#!/usr/bin/env bash
+# Instructions
 
-# Start in the prompt directory, so this can be run from anywhere.
-cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
+Choose the files that another model needs to solve a task in this project. That model is used in a chat. It cannot open files, run commands or search the project, so it only knows what is in the prompt you prepare.
 
-(
-  set -e
+Do not solve the task in the project itself. Only create or change these files:
 
-  printf '# Tools\n\n'
-  log_files --usage
-  log_directory --usage
-  log_tree --usage
+- `prompt/prompt.sh`, which prints the prompt
+- A backup of `prompt/prompt.sh`
+- `prompt/SUMMARY.md`, which tells the user what you did
 
-  cd ..
-  printf '# Project Files\n\n'
-  log_tree -s .
+Run all commands from the project's main folder. The options of the `log_` commands and a tree of the project, with file sizes in bytes, are shown above. Ignored files are not in the tree.
 
-  cd prompt
-  cat agent.md
+## 1. Understand the task
 
-) | ${COPY:-@clipboard}
+Read the task at the end of `prompt/prompt.md`. If it is missing or still a placeholder, stop and tell the user.
 
+Then investigate as if you were going to solve the task yourself. Read the code, follow imports and callers, and find out what has to change and what those changes depend on. Do not judge files by their names alone.
+
+## 2. Choose the files
+
+In order of importance, include:
+
+1. Files that probably need changes.
+2. Code that those files use or are used by, such as types, interfaces, helpers and callers.
+3. Tests, configuration and documentation that are affected by the task.
+4. Examples of similar code that show the conventions of the project.
+
+Include whole files where possible. If only parts of a large file matter, use `log_files -l` with ranges that have enough lines around them to be understood and edited.
+
+Stay within the target size at the end of these instructions. Use the available space for context that could help, but do not add irrelevant files just to reach the target. If the relevant code does not fit, leave out the least important files first.
+
+Never include passwords, keys or other secrets. `log_files` also prints ignored files, so be careful with what you name.
+
+## 3. Back up the current script
+
+If `prompt/prompt.sh` exists, copy it before you change it:
+
+```bash
+timestamp=$(date +%y%m%d-%H%M)
+cp -p prompt/prompt.sh "prompt/prompt.$timestamp.sh"
+echo "$timestamp"
+```
+
+If a backup with that name already exists, add `-2` to the timestamp instead of overwriting it. Remember the timestamp for the summary.
+
+## 4. Write `prompt/prompt.sh`
+
+Replace only the commands between `printf "# Source Code\n\n"` and `cd prompt`. Keep everything else, especially the last line, which copies the prompt. The commands run in the project's main folder, so paths are relative to that.
+
+- Use `log_directory` if most files of a type in a directory matter, and `log_files` for individual files.
+- Do not print the same file twice.
+- Remove the `XF` array if no command uses it.
+- Add `log_tree .` as the first command if an overview of the project helps with the task.
+- Do not put your findings or a solution in the script.
+
+## 5. Check the result
+
+Count the characters without changing the clipboard:
+
+```bash
+COPY="wc -m" ./prompt/prompt.sh
+```
+
+Fix any warnings and errors. If the prompt is over the target, remove something and check again. Also read through the output to make sure that it has what you intended:
+
+```bash
+COPY=cat ./prompt/prompt.sh
+```
+
+## 6. Update `prompt/SUMMARY.md`
+
+Add an entry to the end of the file, and create the file if it does not exist. Leave earlier entries alone. Start with a top-level heading that has the timestamp of the backup and a short title for the task:
+
+```md
+# 261230-1415: Fix date parsing
+```
+
+If there was nothing to back up, use the current time in the same format. Below the heading, briefly describe:
+
+- What you included and why
+- Relevant files that you left out or only included in part, and why
+- What you found out about the task, such as likely causes, risks and open questions
+- The number of characters in the prompt
+
+This file is for the user and is not part of the prompt.
+
+When you are done, tell the user to review `prompt/prompt.sh` and run it. Do not run it without `COPY` yourself, because that replaces the contents of the clipboard.
+
+# Target
+
+**500,000 characters**

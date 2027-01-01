@@ -131,13 +131,22 @@ Each entry in the summary starts with a top-level heading:
 
 The timestamp is that of the backup made at the same time, which is the script that was replaced. You can still run a backup, but it prints your current `prompt.md`. Delete old backups whenever you like.
 
-**Change the size of the prompt.** The agent aims for 500,000 characters, which is very roughly 125,000 to 165,000 tokens. To change this, edit the number at the end of `prompt/agent.md`:
+**Change the size of the prompt.** The agent uses at most 500,000 characters, which is very roughly 125,000 to 165,000 tokens. This is a limit, so a small task should still get a small prompt. To change it, edit the number at the end of `prompt/agent.md`:
 
 ```md
 # Target
 
-**500,000 characters**
+**500,000 characters or less**
 ```
+
+**Look for a warning.** If the agent can't fit everything that matters within the limit, it adds a comment above the commands in `prompt/prompt.sh`:
+
+```bash
+# WARNING: Not all relevant code fits in the target size.
+# Left out: src/api/legacy.js, most of src/data/zones.js
+```
+
+The comment is not part of the prompt. If you see one, consider raising the limit or splitting up the task.
 
 The agent is told not to change anything else in your project, but nothing enforces that. Use the permission settings of your agent if you need to be sure.
 

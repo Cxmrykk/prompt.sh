@@ -27,7 +27,7 @@ In order of importance, include:
 
 Include whole files where possible. If only parts of a large file matter, use `log_files -l` with ranges that have enough lines around them to be understood and edited.
 
-Stay within the target size at the end of these instructions. Use the available space for context that could help, but do not add irrelevant files just to reach the target. If the relevant code does not fit, leave out the least important files first.
+The target size at the end of these instructions is a limit, not a goal. Include what helps with the task and stop there, even if the prompt ends up far below the limit. If the relevant code does not fit, leave out the least important files first, and add a warning to the script as described in step 4.
 
 Never include passwords, keys or other secrets. `log_files` also prints ignored files, so be careful with what you name.
 
@@ -45,13 +45,22 @@ If a backup with that name already exists, add `-2` to the timestamp instead of 
 
 ## 4. Write `prompt/prompt.sh`
 
-Replace only the commands between `printf "# Source Code\n\n"` and `cd prompt`. Keep everything else, especially the last line, which copies the prompt. The commands run in the project's main folder, so paths are relative to that.
+Replace only the commands and comments between `printf "# Source Code\n\n"` and `cd prompt`. Keep everything else, especially the last line, which copies the prompt. The commands run in the project's main folder, so paths are relative to that.
 
 - Use `log_directory` if most files of a type in a directory matter, and `log_files` for individual files.
 - Do not print the same file twice.
 - Remove the `XF` array if no command uses it.
 - Add `log_tree .` as the first command if an overview of the project helps with the task.
 - Do not put your findings or a solution in the script.
+
+If the size limit forced you to leave out context that the other model probably needs, add a brief warning for the user above the first command. Say what is missing, in one to three lines:
+
+```bash
+# WARNING: Not all relevant code fits in the target size.
+# Left out: src/api/legacy.js, most of src/data/zones.js
+```
+
+It must be a comment, so that it does not become part of the prompt. Do not add it if everything relevant fits, and remove any warning that is left from an earlier task.
 
 ## 5. Check the result
 
@@ -61,7 +70,7 @@ Count the characters without changing the clipboard:
 COPY="wc -m" ./prompt/prompt.sh
 ```
 
-Fix any warnings and errors. If the prompt is over the target, remove something and check again. Also read through the output to make sure that it has what you intended:
+Fix any warnings and errors that this prints. If the prompt is over the target, remove something and check again. Make sure that the warning comment from step 4 still matches what you left out. Also read through the output to make sure that it has what you intended:
 
 ```bash
 COPY=cat ./prompt/prompt.sh
@@ -84,8 +93,8 @@ If there was nothing to back up, use the current time in the same format. Below 
 
 This file is for the user and is not part of the prompt.
 
-When you are done, tell the user to review `prompt/prompt.sh` and run it. Do not run it without `COPY` yourself, because that replaces the contents of the clipboard.
+When you are done, tell the user to review `prompt/prompt.sh` and run it. If you added a warning about missing context, mention that too. Do not run the script without `COPY` yourself, because that replaces the contents of the clipboard.
 
 # Target
 
-**500,000 characters**
+**500,000 characters or less**
